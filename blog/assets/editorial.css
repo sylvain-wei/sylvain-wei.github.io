@@ -1,0 +1,925 @@
+/* ==========================================================================
+   Editorial Research Blog Design System
+   Inspired faithfully by sophielwang.com/cues — airy serif prose, crisp 1px
+   sharp diagram geometry, dotted micro-grids, calm teal accent, high breathing room.
+   ========================================================================== */
+
+:root {
+  /* Core paper palette */
+  --bg: #ffffff;
+  --fg: #111111;
+  --fg-strong: #000000;
+  --fg-muted: #5c5a57;
+  --line: #d0ccc8;
+  --line-soft: #e6e3df;
+  --surface: #f7f6f4;
+  --surface-raised: #eceae6;
+
+  /* Editorial teal accent (sophielwang.com/cues) */
+  --accent: #0d9488;
+  --accent-hover: #0f766e;
+
+  /* Semantic diagram & inline highlight palette */
+  --amber: #e69100;
+  --amber-soft: #fef3c7;
+  --amber-hl: rgba(251, 191, 36, 0.28);
+
+  --blue: #2563eb;
+  --blue-soft: #dbeafe;
+  --blue-hl: rgba(59, 130, 246, 0.18);
+
+  --coral: #dc2626;
+  --coral-soft: #fee2e2;
+  --coral-hl: rgba(239, 68, 68, 0.17);
+
+  --violet: #7c3aed;
+  --violet-soft: #ede9fe;
+  --violet-hl: rgba(139, 92, 246, 0.16);
+
+  --mint: #059669;
+  --mint-soft: #d1fae5;
+  --mint-hl: rgba(16, 185, 129, 0.2);
+
+  --slate: #6b7280;
+  --slate-soft: #f3f4f6;
+
+  /* Typography */
+  --font-serif: "EB Garamond", "Warnock Pro", "Source Serif 4", Georgia, "Times New Roman", serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Rhythm & Breathing Room */
+  --prose-width: 740px;
+  --wide-width: 940px;
+  --leading-prose: 1.68;
+  --dot-gap: 6px;
+  --dot-color: #d6d3d1;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--bg);
+  color: var(--fg);
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 400;
+  line-height: var(--leading-prose);
+}
+
+/* Main centered editorial column */
+.page-shell {
+  width: 100%;
+  max-width: var(--prose-width);
+  margin: 0 auto;
+  padding: 40px 24px 96px;
+  display: flex;
+  flex-direction: column;
+  gap: 44px;
+}
+
+/* Top breadcrumb bar */
+.top-breadcrumb {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--fg-muted);
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.top-breadcrumb a {
+  color: var(--fg-muted);
+  text-decoration: none;
+  border-bottom: 1px dotted transparent;
+  transition: color 140ms ease, border-color 140ms ease;
+}
+
+.top-breadcrumb a:hover {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+.series-pill {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 2px 7px;
+  border: 1px solid var(--line);
+  color: var(--fg-muted);
+  background: var(--surface);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Header block */
+.article-header {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.article-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(25px, 2.8vw, 29px);
+  font-weight: 500;
+  line-height: 1.26;
+  letter-spacing: -0.01em;
+  color: var(--fg-strong);
+}
+
+.article-authors {
+  margin-top: 10px;
+  font-size: 19px;
+  line-height: 1.5;
+  color: var(--fg);
+}
+
+.article-authors a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+.article-authors a:hover {
+  color: var(--accent-hover);
+}
+
+.article-meta {
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--fg-muted);
+}
+
+/* Two-column editorial navigation strip (TOC left + mini preview cards right) */
+.editorial-nav-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 28px 40px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+}
+
+.toc-block {
+  min-width: 240px;
+  flex: 1 1 280px;
+}
+
+.toc-title {
+  margin: 0 0 10px;
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--fg-strong);
+}
+
+.toc-list {
+  margin: 0;
+  padding: 0 0 0 16px;
+  list-style: none;
+  border-left: 1px solid var(--fg-strong);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 15px;
+  line-height: 1.48;
+}
+
+.toc-list a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-thickness: 1px;
+}
+
+.toc-list a:hover {
+  color: var(--accent-hover);
+}
+
+/* Mini resource preview cards (matching [Code] and [Paper] cards on sophielwang.com/cues) */
+.resource-cards {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+}
+
+.resource-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  color: var(--fg);
+  group: card;
+}
+
+.resource-card-label {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 3px;
+}
+
+.resource-card:hover .resource-card-label {
+  color: var(--accent-hover);
+}
+
+.resource-thumb {
+  width: 96px;
+  height: 76px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  padding: 7px;
+  transition: border-color 150ms ease, transform 150ms ease;
+}
+
+.resource-card:hover .resource-thumb {
+  border-color: var(--fg-strong);
+  transform: translateY(-2px);
+}
+
+.resource-thumb-paper {
+  width: 72px;
+  height: 92px;
+  position: relative;
+  border: 1px solid #b5b1ac;
+  background: #ffffff;
+  padding: 6px;
+  box-shadow: 3px 3px 0 #ffffff, 4px 4px 0 #d6d3d1;
+  transition: border-color 150ms ease, transform 150ms ease;
+}
+
+.resource-card:hover .resource-thumb-paper {
+  border-color: var(--fg-strong);
+  transform: translateY(-2px);
+}
+
+/* Color-coded editorial TL;DR lead (matching sophielwang.com/cues) */
+.tldr-lead {
+  font-size: 21px;
+  line-height: 1.54;
+  color: var(--fg-strong);
+  margin: 0;
+  text-align: center;
+  max-width: 680px;
+  margin-inline: auto;
+}
+
+.hl-amber {
+  background: var(--amber-hl);
+  padding: 1px 4px;
+}
+
+.hl-blue {
+  background: var(--blue-hl);
+  padding: 1px 4px;
+}
+
+.hl-coral {
+  background: var(--coral-hl);
+  padding: 1px 4px;
+}
+
+.hl-violet {
+  background: var(--violet-hl);
+  padding: 1px 4px;
+}
+
+.hl-mint {
+  background: var(--mint-hl);
+  padding: 1px 4px;
+}
+
+/* Prose sections & generous breathing room */
+.editorial-section {
+  scroll-margin-top: 32px;
+}
+
+.editorial-section > * + * {
+  margin-top: 18px;
+}
+
+.editorial-section h2 {
+  margin: 0 0 14px;
+  font-family: var(--font-serif);
+  font-size: 25px;
+  font-weight: 500;
+  line-height: 1.32;
+  color: var(--fg-strong);
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.editorial-section h3 {
+  margin: 32px 0 10px;
+  font-family: var(--font-serif);
+  font-size: 21px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--fg-strong);
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+
+.heading-hash {
+  color: var(--accent);
+  text-decoration: none;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  font-size: 0.78em;
+  opacity: 0.85;
+}
+
+.heading-hash:hover {
+  opacity: 1;
+}
+
+.editorial-section p {
+  margin: 0;
+}
+
+.editorial-section a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-thickness: 1px;
+}
+
+.editorial-section a:hover {
+  color: var(--accent-hover);
+}
+
+.editorial-section ul {
+  margin: 14px 0 0 24px;
+  padding: 0;
+  list-style: square outside;
+}
+
+.editorial-section ol {
+  margin: 14px 0 0 24px;
+  padding: 0;
+}
+
+.editorial-section li + li {
+  margin-top: 8px;
+}
+
+/* Inline crisp token & code chips (matching sophielwang.com/cues 1px solid #000 chips) */
+.token-chip {
+  font-family: var(--font-mono);
+  font-size: 0.78em;
+  border: 1px solid var(--fg-strong);
+  background: var(--bg);
+  color: var(--fg-strong);
+  padding: 0px 4px;
+  white-space: nowrap;
+}
+
+.token-chip.amber { border-color: var(--amber); background: var(--amber-soft); }
+.token-chip.blue  { border-color: var(--blue); background: var(--blue-soft); }
+.token-chip.coral { border-color: var(--coral); background: var(--coral-soft); }
+.token-chip.mint  { border-color: var(--mint); background: var(--mint-soft); }
+
+:not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 0.8em;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  padding: 1px 4px;
+}
+
+/* Inline reference links [1] */
+.cite-link {
+  font-family: var(--font-mono);
+  font-size: 0.74em;
+  color: var(--accent) !important;
+  text-decoration: none !important;
+  margin-left: 1px;
+  vertical-align: baseline;
+}
+
+.cite-link:hover {
+  text-decoration: underline !important;
+}
+
+/* Key takeaway sentence italic emphasis */
+.key-finding {
+  font-style: italic;
+  color: var(--fg-strong);
+}
+
+/* Soft editorial note / scope callout */
+.editorial-note {
+  background: var(--surface);
+  border-left: 2px solid var(--fg-strong);
+  padding: 16px 20px;
+  font-size: 16.5px;
+  line-height: 1.6;
+}
+
+.editorial-note-label {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--fg-muted);
+  display: block;
+  margin-bottom: 6px;
+}
+
+/* Pull quote (matching J. R. Firth quote style on sophielwang.com/cues) */
+.editorial-quote {
+  margin: 28px 0;
+  padding-left: 28px;
+  position: relative;
+  font-style: italic;
+  font-size: 18.5px;
+  line-height: 1.6;
+  color: var(--fg-strong);
+}
+
+.editorial-quote::before {
+  content: "“";
+  position: absolute;
+  left: 0;
+  top: -6px;
+  font-family: var(--font-serif);
+  font-size: 38px;
+  line-height: 1;
+  color: var(--accent);
+  font-style: normal;
+}
+
+.editorial-quote footer {
+  margin-top: 8px;
+  font-style: normal;
+  font-size: 15px;
+  color: var(--fg-muted);
+}
+
+/* Math display blocks */
+.math-block {
+  margin: 26px 0;
+  padding: 18px 20px;
+  background: var(--bg);
+  border-top: 1px solid var(--line-soft);
+  border-bottom: 1px solid var(--line-soft);
+  overflow-x: auto;
+  text-align: center;
+}
+
+/* ==========================================================================
+   Wide Editorial Figures & Interactive HTML/SVG Diagrams
+   ========================================================================== */
+.wide-figure {
+  width: min(var(--wide-width), calc(100vw - 32px));
+  margin: 44px 0 44px 50%;
+  transform: translateX(-50%);
+}
+
+.figure-canvas-box {
+  position: relative;
+  background: var(--bg);
+  padding: 18px 18px 14px;
+}
+
+.figure-canvas-box.framed {
+  border: 1px solid var(--line);
+}
+
+.figure-dot-grid {
+  background-image: radial-gradient(var(--dot-color) 0.7px, transparent 0.7px);
+  background-size: var(--dot-gap) var(--dot-gap);
+}
+
+.figure-caption {
+  max-width: 660px;
+  margin: 14px auto 0;
+  text-align: center;
+  font-size: 15px;
+  line-height: 1.58;
+  color: var(--fg-muted);
+}
+
+.figure-caption strong {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fg-strong);
+  margin-right: 6px;
+}
+
+/* Interactive Figure Controls (sophielwang.com/cues crisp mono tabs & stepper) */
+.fig-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-bottom: 20px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line-soft);
+  font-family: var(--font-mono);
+}
+
+.fig-title-sm {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fg-strong);
+  letter-spacing: 0.01em;
+}
+
+.fig-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.fig-tab {
+  background: transparent;
+  border: 0;
+  border-bottom: 1.5px solid transparent;
+  padding: 3px 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--fg-muted);
+  cursor: pointer;
+  transition: color 120ms ease, border-color 120ms ease;
+}
+
+.fig-tab:hover {
+  color: var(--fg-strong);
+}
+
+.fig-tab[aria-pressed="true"] {
+  color: var(--fg-strong);
+  border-bottom-color: var(--fg-strong);
+  font-weight: 500;
+}
+
+.fig-controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-soft);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--fg);
+}
+
+.fig-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.fig-stepper button {
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--fg-strong);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 2px 8px;
+  cursor: pointer;
+}
+
+.fig-stepper button:hover {
+  border-color: var(--fg-strong);
+}
+
+.fig-slider-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.fig-slider-wrap input[type="range"] {
+  accent-color: var(--fg-strong);
+  width: 150px;
+  cursor: pointer;
+}
+
+/* 3-column interactive explorer grid (Prompt/Curve -> Flow -> Trace) */
+.explorer-grid {
+  display: grid;
+  grid-template-columns: 1.05fr 1.15fr 1fr;
+  gap: 24px;
+  align-items: stretch;
+}
+
+@media (max-width: 840px) {
+  .explorer-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.explorer-col-label {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--fg-strong);
+  text-align: center;
+  margin-bottom: 10px;
+}
+
+.trace-card {
+  border: 1px solid var(--fg-strong);
+  background: var(--bg);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.55;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.trace-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--fg-strong);
+  background: var(--surface);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+.trace-card-head.ok { background: var(--mint-soft); color: #065f46; }
+.trace-card-head.warn { background: var(--amber-soft); color: #92400e; }
+.trace-card-head.fail { background: var(--coral-soft); color: #991b1b; }
+.trace-card-head.distill { background: var(--blue-soft); color: #1e3a8a; }
+
+.trace-card-body {
+  padding: 10px 11px;
+  flex: 1;
+  color: var(--fg);
+}
+
+.trace-card-foot {
+  padding: 8px 11px;
+  border-top: 1px dashed var(--line);
+  font-size: 11px;
+  color: var(--fg-muted);
+  background: var(--surface);
+}
+
+/* Crisp editorial comparison tables */
+.editorial-table-wrap {
+  margin: 26px 0;
+  overflow-x: auto;
+}
+
+.editorial-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15.5px;
+  line-height: 1.5;
+}
+
+.editorial-table th {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  text-align: left;
+  padding: 10px 12px;
+  border-top: 1.5px solid var(--fg-strong);
+  border-bottom: 1px solid var(--fg-strong);
+  color: var(--fg-strong);
+  background: var(--surface);
+}
+
+.editorial-table th .katex {
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.editorial-table td {
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--line-soft);
+  vertical-align: top;
+}
+
+.editorial-table tbody tr:last-child td {
+  border-bottom: 1.5px solid var(--fg-strong);
+}
+
+/* Series navigation cards (linking /blog/xxx pages) */
+.series-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 20px;
+}
+
+@media (max-width: 680px) {
+  .series-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.series-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  text-decoration: none !important;
+  color: var(--fg) !important;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.series-card:hover {
+  border-color: var(--fg-strong);
+  background: var(--surface);
+}
+
+.series-card-kicker {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.series-card-title {
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--fg-strong);
+}
+
+.series-card-desc {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
+
+.series-card-slug {
+  margin-top: auto;
+  padding-top: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--fg-muted);
+}
+
+/* References list (exact two-line layout from sophielwang.com/cues) */
+.references-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.references-list li {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+  font-size: 15.5px;
+  line-height: 1.48;
+}
+
+.ref-num {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--fg-muted);
+}
+
+.ref-meta {
+  display: block;
+  font-size: 14px;
+  color: var(--fg-muted);
+  margin-top: 2px;
+}
+
+/* BibTeX citation block with Copy button */
+.bibtex-wrap {
+  position: relative;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  padding: 16px 18px;
+}
+
+.bibtex-wrap pre {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.55;
+  overflow-x: auto;
+  color: var(--fg);
+}
+
+.copy-bib-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--fg-strong);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+
+.copy-bib-btn:hover {
+  border-color: var(--fg-strong);
+}
+
+/* Click-to-zoom lightbox */
+.zoomable-trigger {
+  cursor: zoom-in;
+}
+
+.lightbox-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  background: rgba(0, 0, 0, 0.36);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.lightbox-backdrop.open {
+  display: flex;
+}
+
+.lightbox-panel {
+  background: #ffffff;
+  border: 1px solid #000000;
+  max-width: min(1120px, 95vw);
+  max-height: 92vh;
+  overflow: auto;
+  padding: 24px;
+  position: relative;
+}
+
+.lightbox-close {
+  position: sticky;
+  top: 0;
+  float: right;
+  border: 1px solid #000;
+  background: #fff;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 3px 10px;
+  cursor: pointer;
+}
+
+/* Footer */
+.page-footer {
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--fg-muted);
+}
+
+.page-footer a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.page-footer a:hover {
+  text-decoration: underline;
+}

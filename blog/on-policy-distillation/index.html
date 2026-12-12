@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>On-Policy Distillation, Generalized Teachers &amp; RL Synergy · Shaohang Wei</title>
+  <meta name="description" content="Unifying on-policy distillation with reinforcement learning through a generalized information-gap teacher definition, long-horizon multi-turn drift remedies, multi-expert consolidation, and RL–OPD synergy.">
+  <meta name="author" content="Shaohang Wei">
+  <link rel="canonical" href="https://sylvain-wei.github.io/blog/on-policy-distillation/">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}]});"></script>
+
+  <link rel="stylesheet" href="../assets/editorial.css">
+  <script defer src="../assets/editorial.js"></script>
+  <script defer src="../assets/on-policy-distillation.js"></script>
+</head>
+<body>
+
+<main class="page-shell">
+
+  <nav class="top-breadcrumb" aria-label="Breadcrumb">
+    <div>
+      <a href="https://sylvain-wei.github.io/">Shaohang Wei</a>
+      &nbsp;/&nbsp;
+      <a href="https://sylvain-wei.github.io/blog/">Blog</a>
+      &nbsp;/&nbsp;
+      <a href="../on-policy-optimization/">on-policy-optimization</a>
+      &nbsp;/&nbsp;
+      <span>on-policy-distillation</span>
+    </div>
+    <span class="series-pill">Part IV of IV · English Edition</span>
+  </nav>
+
+  <header class="article-header">
+    <div>
+      <h1 class="article-title">On-Policy Distillation and Generalized Teachers:<br>Dense Supervision, Drift Governance, and RL Synergy</h1>
+      <div class="article-authors">
+        <a href="https://sylvain-wei.github.io/">Shaohang Wei</a>
+      </div>
+      <div class="article-meta">
+        <span>Peking University · Corresponds to Preprint Sections 7 &amp; 9</span>
+        <span>·</span>
+        <time datetime="2026-12-13">December 2026</time>
+        <span>·</span>
+        <span>Estimated reading time: 28 min</span>
+      </div>
+    </div>
+
+    <div class="editorial-nav-strip">
+      <nav class="toc-block" aria-label="Table of contents">
+        <p class="toc-title">Contents</p>
+        <ol class="toc-list">
+          <li><a href="#opd-as-rl">1. OPD as Dense RL &amp; the Information-Gap Teacher</a></li>
+          <li><a href="#reliability-drift">2. Teacher Reliability, One-Shot Scaling &amp; Multi-Turn Drift</a></li>
+          <li><a href="#teacher-sources">3. Multi-Expert Consolidation, Self-Teachers &amp; Negative Controls</a></li>
+          <li><a href="#interactive-opd">4. Interactive Explorer: Divergence Geometry &amp; RL–OPD Synergy</a></li>
+          <li><a href="#online-sft-frontier">5. Online SFT Limits &amp; Six Open Research Problems</a></li>
+        </ol>
+      </nav>
+
+      <div class="resource-cards">
+        <a class="resource-card" href="../assets/on-policy-post-training-survey.pdf" target="_blank" rel="noopener noreferrer">
+          <span class="resource-card-label">[Preprint PDF]</span>
+          <div class="resource-thumb-paper" aria-hidden="true">
+            <svg viewBox="0 0 60 78" width="100%" height="100%">
+              <rect x="6" y="4" width="48" height="3.5" fill="#111"/>
+              <rect x="12" y="10" width="36" height="2" fill="#6b7280"/>
+              <rect x="6" y="17" width="48" height="1" fill="#d0ccc8"/>
+              <rect x="6" y="22" width="48" height="15" fill="#dbeafe" stroke="#2563eb" stroke-width="0.7"/>
+              <rect x="6" y="41" width="22" height="15" fill="#ede9fe" stroke="#7c3aed" stroke-width="0.7"/>
+              <rect x="32" y="41" width="22" height="15" fill="#d1fae5" stroke="#059669" stroke-width="0.7"/>
+              <rect x="6" y="61" width="48" height="2" fill="#9ca3af"/>
+              <rect x="6" y="66" width="38" height="2" fill="#9ca3af"/>
+            </svg>
+          </div>
+        </a>
+
+        <a class="resource-card" href="../on-policy-optimization/">
+          <span class="resource-card-label">[Survey Hub]</span>
+          <div class="resource-thumb" aria-hidden="true">
+            <svg viewBox="0 0 82 60" width="100%" height="100%">
+              <text x="4" y="13" font-family="IBM Plex Mono, monospace" font-size="6.8" fill="#111" font-weight="600">Series Map</text>
+              <line x1="4" y1="19" x2="78" y2="19" stroke="#e6e3df" stroke-width="1"/>
+              <rect x="4" y="25" width="34" height="12" fill="#f7f6f4" stroke="#d0ccc8" stroke-width="0.7"/>
+              <rect x="44" y="25" width="34" height="12" fill="#f7f6f4" stroke="#d0ccc8" stroke-width="0.7"/>
+              <rect x="4" y="42" width="34" height="12" fill="#f7f6f4" stroke="#d0ccc8" stroke-width="0.7"/>
+              <rect x="44" y="42" width="34" height="12" fill="#dbeafe" stroke="#2563eb" stroke-width="1"/>
+            </svg>
+          </div>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Fig. 1: Wide Vector Teaser SVG — Generalized Information-Gap Teacher Spectrum & Multi-Turn Drift Governance -->
+  <figure class="wide-figure">
+    <div class="figure-canvas-box zoomable-trigger" title="Click to enlarge diagram">
+      <svg viewBox="0 0 930 330" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Generalized Information-Gap Teacher Spectrum and Long-Horizon Multi-Turn Drift Remedies">
+        <defs>
+          <pattern id="opdTeaserDots" width="6" height="6" patternUnits="userSpaceOnUse">
+            <circle cx="1.5" cy="1.5" r="0.65" fill="#d6d3d1"/>
+          </pattern>
+        </defs>
+
+        <text x="150" y="18" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="500" fill="#111">Four Information-Gap Teachers π_T</text>
+        <text x="480" y="18" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="500" fill="#111">Student On-Policy Prefix (τ ~ π_θ)</text>
+        <text x="802" y="18" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="500" fill="#111">Multi-Turn Drift Remedies</text>
+
+        <line x1="306" y1="28" x2="306" y2="246" stroke="#e6e3df" stroke-width="1"/>
+        <line x1="654" y1="28" x2="654" y2="246" stroke="#e6e3df" stroke-width="1"/>
+
+        <!-- Left: 4 Generalized Teachers -->
+        <rect x="14" y="38" width="276" height="42" fill="#dbeafe" stroke="#2563eb" stroke-width="1.1"/>
+        <text x="24" y="55" font-family="IBM Plex Mono, monospace" font-size="9.3" font-weight="600" fill="#1e3a8a">1. External Strong Teacher</text>
+        <text x="24" y="70" font-family="IBM Plex Mono, monospace" font-size="8.4" fill="#1e40af">MiniLLM · GKD · Qwen3 (1/10 RL GPU-hrs)</text>
+
+        <rect x="14" y="90" width="276" height="42" fill="#d1fae5" stroke="#059669" stroke-width="1.1"/>
+        <text x="24" y="107" font-family="IBM Plex Mono, monospace" font-size="9.3" font-weight="600" fill="#065f46">2. Same-Origin Multi-Experts</text>
+        <text x="24" y="122" font-family="IBM Plex Mono, monospace" font-size="8.4" fill="#047857">MOPD · DeepSeek-V4 · GLM-5 · ExOPD (λ&gt;1)</text>
+
+        <rect x="14" y="142" width="276" height="42" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.1"/>
+        <text x="24" y="159" font-family="IBM Plex Mono, monospace" font-size="9.3" font-weight="600" fill="#4c1d95">3. Privileged Self-Teacher (+c)</text>
+        <text x="24" y="174" font-family="IBM Plex Mono, monospace" font-size="8.4" fill="#5b21b6">OPSD · SDFT · GC-OPD (shared weights)</text>
+
+        <rect x="14" y="194" width="276" height="42" fill="#fef3c7" stroke="#e69100" stroke-width="1.1"/>
+        <text x="24" y="211" font-family="IBM Plex Mono, monospace" font-size="9.3" font-weight="600" fill="#92400e">4. Negative-Control Reference (−c)</text>
+        <text x="24" y="226" font-family="IBM Plex Mono, monospace" font-size="8.4" fill="#78350f">OPD-V · VCSD · S-OPD (gating / sharpen)</text>
+
+        <!-- Curves Left -> Center -->
+        <path d="M 290 59 C 316 59, 316 112, 336 112" fill="none" stroke="#2563eb" stroke-width="1.8"/>
+        <path d="M 290 111 C 316 111, 316 128, 336 128" fill="none" stroke="#059669" stroke-width="1.8"/>
+        <path d="M 290 163 C 316 163, 316 144, 336 144" fill="none" stroke="#7c3aed" stroke-width="1.8"/>
+        <path d="M 290 215 C 316 215, 316 160, 336 160" fill="none" stroke="#e69100" stroke-width="1.6" stroke-dasharray="3 2"/>
+
+        <!-- Center: Multi-Turn Drift Anatomy (STRIDE t*) -->
+        <rect x="336" y="42" width="296" height="190" fill="url(#opdTeaserDots)" stroke="#111" stroke-width="1.15"/>
+        <text x="484" y="61" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600" fill="#111">Per-Token Supervision on h_t ~ π_θ</text>
+
+        <rect x="350" y="72" width="268" height="28" fill="#d1fae5" stroke="#059669" stroke-width="0.95"/>
+        <text x="484" y="90" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.8" fill="#065f46">Turns 1..t*−1: On-manifold · teacher calibrated</text>
+
+        <rect x="350" y="110" width="268" height="30" fill="#fee2e2" stroke="#dc2626" stroke-width="1.15"/>
+        <text x="484" y="129" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" font-weight="600" fill="#991b1b">Turn t*: First Error Action → Env Diverges!</text>
+
+        <rect x="350" y="150" width="268" height="28" fill="#fff" stroke="#dc2626" stroke-dasharray="3 2"/>
+        <text x="484" y="168" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.6" fill="#991b1b">Turns &gt; t*: Off-manifold · uniform OPD = noise</text>
+
+        <text x="484" y="200" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.6" fill="#111">ψ_t = log(π_T / π_ref) − log(π_θ / π_ref)</text>
+        <text x="484" y="216" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.2" fill="#5c5a57">16 prompts cover 98.9% states (One-Shot OPD)</text>
+
+        <!-- Arrows Center -> Right -->
+        <path d="M 632 108 C 656 108, 656 68, 676 68" fill="none" stroke="#2563eb" stroke-width="1.8"/>
+        <path d="M 632 132 C 656 132, 656 138, 676 138" fill="none" stroke="#dc2626" stroke-width="1.8"/>
+        <path d="M 632 156 C 656 156, 656 208, 676 208" fill="none" stroke="#7c3aed" stroke-width="1.8"/>
+
+        <!-- Right: 3 Drift Remedies -->
+        <rect x="676" y="42" width="240" height="50" fill="#fff" stroke="#111" stroke-width="1"/>
+        <text x="686" y="61" font-family="IBM Plex Mono, monospace" font-size="9.2" font-weight="600" fill="#1e3a8a">SAGE-OPD (Supervision Gate)</text>
+        <text x="686" y="77" font-family="IBM Plex Mono, monospace" font-size="8.3" fill="#5c5a57">Turn-level skip/intervene × conf.</text>
+
+        <rect x="676" y="112" width="240" height="50" fill="#fff" stroke="#111" stroke-width="1"/>
+        <text x="686" y="131" font-family="IBM Plex Mono, monospace" font-size="9.2" font-weight="600" fill="#991b1b">STRIDE / KAT (Early-Stop+Restart)</text>
+        <text x="686" y="147" font-family="IBM Plex Mono, monospace" font-size="8.3" fill="#5c5a57">Halt near t* · reset valid prefix</text>
+
+        <rect x="676" y="182" width="240" height="50" fill="#fff" stroke="#111" stroke-width="1"/>
+        <text x="686" y="201" font-family="IBM Plex Mono, monospace" font-size="9.2" font-weight="600" fill="#4c1d95">GC-OPD (Context Graph Augment)</text>
+        <text x="686" y="217" font-family="IBM Plex Mono, monospace" font-size="8.3" fill="#5c5a57">Retrieve state-graph traces into π_T</text>
+
+        <!-- Bottom Summary Bar -->
+        <line x1="14" y1="260" x2="916" y2="260" stroke="#d0ccc8" stroke-width="1"/>
+        <text x="14" y="278" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="500" fill="#111">Three ways to combine dense teacher distributions with objective terminal verifiers:</text>
+        <rect x="14" y="286" width="288" height="34" fill="url(#opdTeaserDots)" stroke="#e6e3df"/>
+        <text x="24" y="306" font-family="IBM Plex Mono, monospace" font-size="8.6" fill="#111">1. Additive (KDRL/MOPD): sign conflict</text>
+        <rect x="318" y="286" width="290" height="34" fill="url(#opdTeaserDots)" stroke="#e6e3df"/>
+        <text x="328" y="306" font-family="IBM Plex Mono, monospace" font-size="8.6" fill="#92400e">2. Routed (SRPO/MultiAgent): clean PASS</text>
+        <rect x="624" y="286" width="292" height="34" fill="url(#opdTeaserDots)" stroke="#e6e3df"/>
+        <text x="634" y="306" font-family="IBM Plex Mono, monospace" font-size="8.6" fill="#065f46">3. Decoupled (RLSD/OPDVR): leak-free</text>
+      </svg>
+    </div>
+    <figcaption class="figure-caption">
+      <strong>Fig. 1.</strong> Modern On-Policy Distillation generalizes "teacher" to four distinct information-gap sources—and manages multi-turn off-manifold collapse locked at first error turn $t^*$. Click to enlarge.
+    </figcaption>
+  </figure>
+
+  <p class="tldr-lead">
+    <strong>Tl;dr:</strong> Reverse-KL On-Policy Distillation is algebraically identical to $\gamma=0$ RL with
+    <span class="hl-blue">dense $O(T)$ teacher implicit rewards</span>—breaking through outcome RL's zero-pass-rate cliff in
+    <span class="hl-mint">1/10 the compute</span>. Its real frontier is governing
+    <span class="hl-coral">multi-turn off-manifold drift and privileged self-teacher leakage</span>
+    while fusing teacher density with objective verifiable rewards.
+  </p>
+
+  <!-- Section 1 -->
+  <section class="editorial-section" id="opd-as-rl">
+    <h2><a class="heading-hash" href="#opd-as-rl">#</a> OPD as Dense RL &amp; the Information-Gap Teacher</h2>
+
+    <p>
+      Why does On-Policy Distillation—co-established by <strong>MiniLLM</strong> <a class="cite-link" href="#ref-1">[1]</a>, <strong>GKD</strong> <a class="cite-link" href="#ref-2">[2]</a>, and <strong>Thinking Machines Lab</strong> <a class="cite-link" href="#ref-3">[3]</a>—routinely match or surpass full RL in <code>1/10</code> to <code>1/7</code> the gradient steps (and <code>1/10</code> the GPU-hours in Qwen3 <a class="cite-link" href="#ref-4">[4]</a>)? Look at the exact algebraic bridge pointed out by <strong>G-OPD</strong> <a class="cite-link" href="#ref-5">[5]</a>: for any arbitrary reference model $\pi_{\mathrm{ref}}$, the per-token reverse-KL weight splits identically into a dense implicit reward minus an equal-weight KL anchor:
+    </p>
+
+    <div class="math-block">
+      $$\psi_t \;=\; \log\frac{\pi_T(a_t \mid h_t, c)}{\pi_\theta(a_t \mid h_t)}
+      \;=\;
+      \underbrace{\log\frac{\pi_T(a_t \mid h_t, c)}{\pi_{\mathrm{ref}}(a_t \mid h_t)}}_{\text{per-token implicit reward } r_t}
+      \;-\;
+      \underbrace{\log\frac{\pi_\theta(a_t \mid h_t)}{\pi_{\mathrm{ref}}(a_t \mid h_t)}}_{\text{reference KL penalty}}$$
+    </div>
+
+    <p>
+      Whereas binary outcome rewards supply at most $O(1)$ bit per trajectory and vanish via Cauchy–Schwarz whenever $p_\theta(x) \to 0$, OPD supplies $O(T)$ directional token updates directly on the student's own visited prefixes $h_t \sim \pi_\theta$—inheriting DAgger's $O(T^2) \to O(T)$ exposure-bias reduction and RL's Razor anti-forgetting resistance simultaneously.
+    </p>
+
+    <p>
+      Crucially, in 2026 post-training pipelines, a "teacher" is no longer merely "a bigger external model." It is <span class="key-finding">any conditional distribution $\pi_T(\cdot \mid h_t, c)$ holding an information gap relative to the student</span>: stronger parameters, earlier checkpoints, same-size RL specialists, live weights conditioned on privileged context $+c$, or even visually occluded <em>negative controls</em> $-c$ that act as contrast references rather than direct imitation targets.
+    </p>
+  </section>
+
+  <!-- Section 2 -->
+  <section class="editorial-section" id="reliability-drift">
+    <h2><a class="heading-hash" href="#reliability-drift">#</a> Teacher Reliability, One-Shot Scaling &amp; Multi-Turn Drift</h2>
+
+    <p>
+      A surprising controlled finding from Li et al. <a class="cite-link" href="#ref-6">[6]</a> shattered the naive rule "pick the teacher with the highest benchmark score": swapping in a higher-scoring model can cause OPD to fail completely—and distilling an RL student toward a larger <em>non-RL</em> model from the same family actually <em>degrades</em> the student back to pre-RL accuracy! Reliable OPD requires three conditions: (1) true <strong>information gain</strong> beyond base-scale differences (isolated cleanly by G-OPD's $\log(\pi_T/\pi_{T_0})$ base correction <a class="cite-link" href="#ref-5">[5]</a>), (2) <strong>representational compatibility</strong> (bridged via brief offline SFT warm-start when cross-family), and (3) <strong>bounded prefix depth</strong>.
+    </p>
+
+    <p>
+      Once those conditions hold, OPD exhibits a data-coverage law totally opposite to outcome RL: in <strong>One-Shot OPD</strong> <a class="cite-link" href="#ref-7">[7]</a>, training hundreds of steps on a <em>single</em> prompt visits <code>71.5%</code> of full-dataset teacher-representation clusters and recovers most of full-dataset OPD—even on a prompt the student never solves—while just <strong>16 distinct prompts</strong> cover <code>98.9%</code> and match full-dataset distillation. OPD is therefore <em>data-abundant yet algorithm-starved</em>.
+    </p>
+
+    <p>
+      In multi-turn interactive agents, however, prefix depth becomes lethal. <strong>STRIDE</strong> <a class="cite-link" href="#ref-8">[8]</a> showed that teacher agreement does not decay smoothly with turn count—it cliffs abruptly at the <strong>first erroneous action turn $t^*$</strong>, after which uniform token distillation reinforces off-manifold noise. Three complementary remedies attack this failure:
+    </p>
+
+    <ul>
+      <li><strong>SAGE-OPD</strong> <a class="cite-link" href="#ref-9">[9]</a> gates supervision at natural turn boundaries via teacher-chosen intervention intensity (skip / weak / strong) weighted by teacher confidence—zero env rollback required, though full noisy rollouts are still decoded.</li>
+      <li><strong>KAT-Coder-V2.5</strong> <a class="cite-link" href="#ref-10">[10]</a> (Top-$k$ overlap truncation) and <strong>STRIDE</strong> <a class="cite-link" href="#ref-8">[8]</a> (log-prob early-stop + cached prefix snapshot restarts near $t^*$) cut wasted deep-turn compute several-fold while progressively pushing student competence rightward.</li>
+      <li><strong>GC-OPD</strong> <a class="cite-link" href="#ref-11">[11]</a> widens the teacher's reliable support itself by retrieving matching execution traces from an offline state-execution graph into a <em>frozen</em> generalist teacher's prompt—beating RL-fine-tuned specialist teachers with zero teacher training.</li>
+    </ul>
+  </section>
+
+  <!-- Section 3 -->
+  <section class="editorial-section" id="teacher-sources">
+    <h2><a class="heading-hash" href="#teacher-sources">#</a> Multi-Expert Consolidation, Self-Teachers &amp; Negative Controls</h2>
+
+    <p>
+      When no single oracle spans math, coding, tool use, vision, and safety, pipelines construct teacher information gaps in either parameter space or context space:
+    </p>
+
+    <ul>
+      <li><strong>Same-origin multi-expert consolidation &amp; extrapolation:</strong> Parallel domain routing (<strong>MOPD</strong> in MiMo-V2-Flash <a class="cite-link" href="#ref-12">[12]</a>, DeepSeek-V4's dozen-expert full-vocab OPD <a class="cite-link" href="#ref-13">[13]</a>, KAT-Coder-V2.5 <a class="cite-link" href="#ref-10">[10]</a>) and cross-stage checkpoint recovery (<strong>GLM-5</strong> <a class="cite-link" href="#ref-14">[14]</a>) resolve multi-task RL seesaws without catastrophic forgetting. Setting $\lambda &gt; 1$ in <strong>ExOPD</strong> <a class="cite-link" href="#ref-5">[5]</a> even extrapolates geometrically beyond single specialists ($\pi_\lambda^* \propto \pi_{\mathrm{ref}}^{1-\lambda}\pi_T^\lambda$).</li>
+      <li><strong>Privileged self-teachers &amp; the leakage trap:</strong> <strong>OPSD</strong> <a class="cite-link" href="#ref-15">[15]</a> and <strong>SDFT</strong> <a class="cite-link" href="#ref-16">[16]</a> share live/EMA weights while injecting reference solutions or demonstrations into the teacher prompt. Yet <strong>RLSD</strong> <a class="cite-link" href="#ref-17">[17]</a> proved that hidden answers inject conditional mutual information noise $I(Y_t; R \mid X, Y_{&lt;t})$—causing unhinted test outputs to hallucinate <em>"as shown in the reference solution"</em>—while Kaur et al. <a class="cite-link" href="#ref-18">[18]</a> found privileged context prematurely suppresses autonomous reasoning exploration.</li>
+      <li><strong>Negative-control visual references:</strong> To strip away language-prior shortcuts in multimodal agents without requiring answer annotations, <strong>OPD-V</strong> <a class="cite-link" href="#ref-19">[19]</a>, <strong>VCSD</strong> <a class="cite-link" href="#ref-20">[20]</a>, and <strong>S-OPD</strong> <a class="cite-link" href="#ref-21">[21]</a> construct occluded/blank-image negative teachers on the same weights to gate or sharpen the positive visual anchor—proving that negative controls pinpoint <em>which tokens depend on visual evidence</em> while strictly needing a positive anchor for direction.</li>
+      <li><strong>Trajectory-level visual evidence reflection:</strong> Because static auxiliary views cannot localize cascading tool errors when visual agents actively crop, zoom, and execute code across turns, <strong>ReVuE</strong> <a class="cite-link" href="#ref-30">[30]</a> attributes <code>77.8%</code> of visual-agent failures to three ordered stages—<em>Acquire</em> (<code>37.7%</code>), <em>Read</em> (<code>33.8%</code>), and <em>Ground</em> (<code>6.3%</code>)—compares multiple student trajectories to summarize minimal sufficient visual evidence and localize the first failed stage as teacher training-time context, and groups/reweights token-level reverse-KL losses by how strongly reflection shifts teacher predictions. Across 11 benchmarks on Qwen2.5-VL and InternVL3.5, ReVuE beats static-view OPD baselines while cutting response length (<code>1.20×</code> shorter on HRBench-8K) and raising tool-call accuracy.</li>
+    </ul>
+  </section>
+
+  <!-- Section 4: LIVE INTERACTIVE EXPLORER -->
+  <section class="editorial-section" id="interactive-opd">
+    <h2><a class="heading-hash" href="#interactive-opd">#</a> Interactive Explorer: Divergence Geometry &amp; RL–OPD Synergy</h2>
+
+    <p>
+      Combining dense teacher distributions with objective verifiable rewards hinges on one question: <em>who controls the sign of each token's update?</em> Toggle between Forward KL, Reverse KL, Sample-Routed <strong>SRPO</strong> <a class="cite-link" href="#ref-22">[22]</a> (which fixes <strong>SDPO</strong> <a class="cite-link" href="#ref-23">[23]</a> collapse on correct paths), and Direction–Magnitude Decoupled <strong>RLSD / OPDVR</strong> <a class="cite-link" href="#ref-17">[17]</a><a class="cite-link" href="#ref-24">[24]</a> ($\psi_t = A \cdot w_t, w_t \ge 0$) across three stress scenarios below:
+    </p>
+
+    <figure class="wide-figure" id="opd-explorer">
+      <div class="figure-canvas-box framed">
+        <div class="fig-topbar">
+          <span class="fig-title-sm">Interactive OPD Divergence &amp; RL–Synergy Explorer</span>
+          <div class="fig-tabs" role="group" aria-label="OPD regime">
+            <button type="button" class="fig-tab" data-opd="fkl" aria-pressed="false">Forward KL</button>
+            <button type="button" class="fig-tab" data-opd="rkl" aria-pressed="false">Reverse KL</button>
+            <button type="button" class="fig-tab" data-opd="srpo" aria-pressed="false">Sample Routing (SRPO)</button>
+            <button type="button" class="fig-tab" data-opd="decouple" aria-pressed="true">Decoupled (RLSD/OPDVR)</button>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;margin-bottom:14px;font-family:var(--font-mono);font-size:11.5px;">
+          <div class="fig-tabs" role="group" aria-label="Scenario selector">
+            <span style="color:var(--fg-muted);">Stress scenario:</span>
+            <button type="button" class="fig-tab" data-scen="novel" aria-pressed="true">Novel Correct Path</button>
+            <button type="button" class="fig-tab" data-scen="cliff" aria-pressed="false">Zero-Pass Cliff (p=0)</button>
+            <button type="button" class="fig-tab" data-scen="leak" aria-pressed="false">Privileged Leakage</button>
+          </div>
+        </div>
+
+        <div class="explorer-grid">
+          <div>
+            <div class="explorer-col-label">Mode-Fitting Geometry (π_θ vs. π_T)</div>
+            <svg id="opd-dist-svg" viewBox="0 0 280 180" width="100%" height="auto"></svg>
+          </div>
+          <div>
+            <div class="explorer-col-label">Token Sign &amp; Magnitude Control</div>
+            <svg id="opd-flow-svg" viewBox="0 0 345 180" width="100%" height="auto"></svg>
+          </div>
+          <div>
+            <div class="explorer-col-label">Leakage &amp; Zero-Pass Diagnostic</div>
+            <div class="trace-card">
+              <div class="trace-card-head ok" id="opd-trace-head"></div>
+              <div class="trace-card-body" id="opd-trace-body"></div>
+              <div class="trace-card-foot" id="opd-trace-foot"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="fig-controls-row">
+          <div class="fig-stepper">
+            <button type="button" id="opd-prev" aria-label="Previous scenario">&lt;</button>
+            <span id="opd-scenario-label">Scenario 1 of 3: Solvable Novel Path (Student Correct ≠ Teacher, p = 0.40)</span>
+            <button type="button" id="opd-next" aria-label="Next scenario">&gt;</button>
+          </div>
+        </div>
+
+        <div style="margin-top:10px;font-family:var(--font-mono);font-size:11.5px;color:var(--fg-muted);" id="opd-formula-note"></div>
+      </div>
+      <figcaption class="figure-caption">
+        <strong>Fig. 2.</strong> Notice the structural complementarity across regimes: locking sign strictly to verifier $A$ (RLSD/OPDVR) blocks privileged leakage and protects novel correct paths, yet falls silent at $p_\theta = 0$ where Reverse KL and SRPO remain active.
+      </figcaption>
+    </figure>
+  </section>
+
+  <!-- Section 5 -->
+  <section class="editorial-section" id="online-sft-frontier">
+    <h2><a class="heading-hash" href="#online-sft-frontier">#</a> Online SFT Limits &amp; Six Open Research Problems</h2>
+
+    <p>
+      When neither an external specialist nor a privileged context exists, online rejection-sampling SFT—from <strong>STaR</strong> <a class="cite-link" href="#ref-25">[25]</a> and <strong>RFT</strong> <a class="cite-link" href="#ref-26">[26]</a> to <strong>ReST-EM</strong> <a class="cite-link" href="#ref-27">[27]</a>—provides a minimal positive-only baseline ($\psi_t = \mathbf{1}[R(\tau)=1]$). Controlled comparisons in <strong>RAFT++</strong> <a class="cite-link" href="#ref-28">[28]</a> and <strong>DART-Math</strong> <a class="cite-link" href="#ref-29">[29]</a> pinpoint exactly why it stalls: lacking negative repulsion accelerates entropy collapse within ~100 steps, equal sampling weights easy prompts proportionally to $p_k(x)$, and answer-hint rationalization injects false-positive logic. Online SFT excels as a cheap cross-stage consolidator, not a frontier explorer.
+    </p>
+
+    <p>
+      Closing this four-part series, six sharp structural bottlenecks define the next phase of on-policy post-training research:
+    </p>
+
+    <ol>
+      <li><strong>Non-gameable multi-turn credit assignment</strong> that localizes early errors without inducing obfuscated reward hacking when monitored.</li>
+      <li><strong>Crossing the $p_\theta \to 0$ cliff without privileged leakage</strong>—and accelerating absorption inside OPD's "data-abundant, algorithm-starved" regime.</li>
+      <li><strong>Forward learnability during consolidation:</strong> as <strong>Wei et al.</strong> <a class="cite-link" href="#ref-31">[31]</a> show for bidirectional Math-RLVR and IF-RLVR, optimizing one verifier reshapes early-token initiation support in ways that can shrink reachable sampling coverage and cap subsequent on-policy training on <em>future</em> heterogeneous tasks, even when backward retention looks intact.</li>
+      <li><strong>Joint co-optimization of memory, harnesses, and model weights</strong> without Goodhart instability.</li>
+      <li><strong>Scalable verification beyond closed STEM and code sandboxes</strong> (open-ended science, multi-engineer maintainability, physical robotics).</li>
+      <li><strong>Prefix-level occupancy theory for asynchronous systems</strong> beyond single-step local corrections and heuristic trajectory discarding.</li>
+    </ol>
+  </section>
+
+  <!-- References -->
+  <section class="editorial-section" id="references">
+    <h2>References</h2>
+    <ol class="references-list">
+      <li id="ref-1"><span class="ref-num">[1]</span><div><a href="https://arxiv.org/abs/2306.08543" target="_blank" rel="noopener noreferrer">MiniLLM: Knowledge Distillation of Large Language Models</a><span class="ref-meta">Yuxian Gu et al. · ICLR 2024</span></div></li>
+      <li id="ref-2"><span class="ref-num">[2]</span><div><a href="https://arxiv.org/abs/2306.13649" target="_blank" rel="noopener noreferrer">On-Policy Distillation of Language Models: Learning from Self-Generated Mistakes (GKD)</a><span class="ref-meta">Rishabh Agarwal et al. · ICLR 2024</span></div></li>
+      <li id="ref-3"><span class="ref-num">[3]</span><div><a href="https://thinkingmachines.ai/blog/on-policy-distillation/" target="_blank" rel="noopener noreferrer">On-Policy Distillation</a><span class="ref-meta">Kevin Lu &amp; Thinking Machines Lab · 2025</span></div></li>
+      <li id="ref-4"><span class="ref-num">[4]</span><div><a href="https://arxiv.org/abs/2505.09388" target="_blank" rel="noopener noreferrer">Qwen3 Technical Report</a><span class="ref-meta">Qwen Team · 2025</span></div></li>
+      <li id="ref-5"><span class="ref-num">[5]</span><div><a href="https://arxiv.org/abs/2602.12125" target="_blank" rel="noopener noreferrer">Learning beyond Teacher: Generalized On-Policy Distillation (G-OPD / ExOPD)</a><span class="ref-meta">Wenkai Yang et al. · 2026</span></div></li>
+      <li id="ref-6"><span class="ref-num">[6]</span><div><a href="https://arxiv.org/abs/2604.13016" target="_blank" rel="noopener noreferrer">Rethinking On-Policy Distillation of Large Language Models</a><span class="ref-meta">Yaxuan Li et al. · 2026</span></div></li>
+      <li id="ref-7"><span class="ref-num">[7]</span><div><a href="https://arxiv.org/abs/2609.04172" target="_blank" rel="noopener noreferrer">Rethinking On-Policy Distillation II: One-Shot OPD and Data-Coverage Scaling</a><span class="ref-meta">Zixuan Fu et al. · 2026</span></div></li>
+      <li id="ref-8"><span class="ref-num">[8]</span><div><a href="https://arxiv.org/abs/2609.14636" target="_blank" rel="noopener noreferrer">Know When to Stop, Where to Restart: Accelerating Multi-Turn On-Policy Distillation (STRIDE)</a><span class="ref-meta">Zhiyu Gui et al. · 2026</span></div></li>
+      <li id="ref-9"><span class="ref-num">[9]</span><div><a href="https://arxiv.org/abs/2606.19659" target="_blank" rel="noopener noreferrer">SAGE-OPD: Selective Turn-Level Intervention for Multi-Turn On-Policy Distillation</a><span class="ref-meta">Yuhang Zhou et al. · 2026</span></div></li>
+      <li id="ref-10"><span class="ref-num">[10]</span><div><a href="https://arxiv.org/abs/2607.05471" target="_blank" rel="noopener noreferrer">KAT-Coder-V2.5 Technical Report</a><span class="ref-meta">KwaiKAT Team · 2026</span></div></li>
+      <li id="ref-11"><span class="ref-num">[11]</span><div><a href="https://arxiv.org/abs/2609.37522" target="_blank" rel="noopener noreferrer">Graph-Conditioned On-Policy Agent Distillation from Generalist Teachers (GC-OPD)</a><span class="ref-meta">Xiaohan Yi et al. · 2026</span></div></li>
+      <li id="ref-12"><span class="ref-num">[12]</span><div><a href="https://arxiv.org/abs/2601.02780" target="_blank" rel="noopener noreferrer">MiMo-V2-Flash Technical Report (MOPD)</a><span class="ref-meta">LLM-Core Xiaomi · 2026</span></div></li>
+      <li id="ref-13"><span class="ref-num">[13]</span><div><a href="https://arxiv.org/abs/2606.19348" target="_blank" rel="noopener noreferrer">DeepSeek-V4 Technical Report</a><span class="ref-meta">DeepSeek-AI · 2026</span></div></li>
+      <li id="ref-14"><span class="ref-num">[14]</span><div><a href="https://arxiv.org/abs/2602.15763" target="_blank" rel="noopener noreferrer">GLM-5 Technical Report</a><span class="ref-meta">GLM-5 Team · 2026</span></div></li>
+      <li id="ref-15"><span class="ref-num">[15]</span><div><a href="https://arxiv.org/abs/2601.18734" target="_blank" rel="noopener noreferrer">Self-Distilled Reasoner: On-Policy Self-Distillation (OPSD)</a><span class="ref-meta">Siyan Zhao et al. · 2026</span></div></li>
+      <li id="ref-16"><span class="ref-num">[16]</span><div><a href="https://arxiv.org/abs/2601.19897" target="_blank" rel="noopener noreferrer">Self-Distillation Enables Continual Learning (SDFT)</a><span class="ref-meta">Idan Shenfeld et al. · 2026</span></div></li>
+      <li id="ref-17"><span class="ref-num">[17]</span><div><a href="https://arxiv.org/abs/2604.03128" target="_blank" rel="noopener noreferrer">Self-Distilled RLVR (RLSD)</a><span class="ref-meta">Chenxu Yang et al. · 2026</span></div></li>
+      <li id="ref-18"><span class="ref-num">[18]</span><div><a href="https://arxiv.org/abs/2607.05184" target="_blank" rel="noopener noreferrer">Rethinking On-Policy Self-Distillation for Thinking Models</a><span class="ref-meta">Simran Kaur et al. · 2026</span></div></li>
+      <li id="ref-19"><span class="ref-num">[19]</span><div><a href="https://arxiv.org/abs/2608.05131" target="_blank" rel="noopener noreferrer">OPD-V: Contrastive Visual On-Policy Distillation</a><span class="ref-meta">Aniri et al. · 2026</span></div></li>
+      <li id="ref-20"><span class="ref-num">[20]</span><div><a href="https://arxiv.org/abs/2607.21556" target="_blank" rel="noopener noreferrer">Visual Contrastive Self-Distillation (VCSD)</a><span class="ref-meta">Yijun Liang et al. · 2026</span></div></li>
+      <li id="ref-21"><span class="ref-num">[21]</span><div><a href="https://arxiv.org/abs/2609.39120" target="_blank" rel="noopener noreferrer">Is Better Teacher Supervision Enough? Unlocking Student Visual Reasoning (S-OPD)</a><span class="ref-meta">Siyuan Liu et al. · 2026</span></div></li>
+      <li id="ref-22"><span class="ref-num">[22]</span><div><a href="https://arxiv.org/abs/2604.02288" target="_blank" rel="noopener noreferrer">Unifying Group-Relative and Self-Distillation Policy Optimization (SRPO)</a><span class="ref-meta">Gengsheng Li et al. · 2026</span></div></li>
+      <li id="ref-23"><span class="ref-num">[23]</span><div><a href="https://arxiv.org/abs/2601.20802" target="_blank" rel="noopener noreferrer">Reinforcement Learning via Self-Distillation (SDPO)</a><span class="ref-meta">Jonas Hübotter et al. · 2026</span></div></li>
+      <li id="ref-24"><span class="ref-num">[24]</span><div><a href="https://arxiv.org/abs/2608.24696" target="_blank" rel="noopener noreferrer">On-Policy Distillation with Verifiable Reward (OPDVR)</a><span class="ref-meta">Wenze Lin et al. · 2026</span></div></li>
+      <li id="ref-25"><span class="ref-num">[25]</span><div><a href="https://arxiv.org/abs/2203.14465" target="_blank" rel="noopener noreferrer">STaR: Bootstrapping Reasoning With Reasoning</a><span class="ref-meta">Eric Zelikman et al. · NeurIPS 2022</span></div></li>
+      <li id="ref-26"><span class="ref-num">[26]</span><div><a href="https://arxiv.org/abs/2308.01825" target="_blank" rel="noopener noreferrer">Scaling Relationship on Learning Mathematical Reasoning with LLMs (RFT)</a><span class="ref-meta">Zheng Yuan et al. · 2023</span></div></li>
+      <li id="ref-27"><span class="ref-num">[27]</span><div><a href="https://arxiv.org/abs/2312.06585" target="_blank" rel="noopener noreferrer">Beyond Human Data: Scaling Self-Training for Problem-Solving with Language Models (ReST-EM)</a><span class="ref-meta">Avi Singh et al. · TMLR 2024</span></div></li>
+      <li id="ref-28"><span class="ref-num">[28]</span><div><a href="https://arxiv.org/abs/2504.11343" target="_blank" rel="noopener noreferrer">A Minimalist Approach to LLM Reasoning: from Rejection Sampling to Reinforce (RAFT++)</a><span class="ref-meta">Wei Xiong et al. · 2025</span></div></li>
+      <li id="ref-29"><span class="ref-num">[29]</span><div><a href="https://arxiv.org/abs/2407.13690" target="_blank" rel="noopener noreferrer">DART-Math: Difficulty-Aware Rejection Tuning for Mathematical Problem-Solving</a><span class="ref-meta">Yuxuan Tong et al. · NeurIPS 2024</span></div></li>
+      <li id="ref-30"><span class="ref-num">[30]</span><div><a href="https://arxiv.org/abs/2609.36838" target="_blank" rel="noopener noreferrer">On-Policy Visual Evidence Distillation (ReVuE)</a><span class="ref-meta">Shaohang Wei et al. · 2026</span></div></li>
+      <li id="ref-31"><span class="ref-num">[31]</span><div><a href="https://arxiv.org/abs/2608.00220" target="_blank" rel="noopener noreferrer">Verifier-Induced Support Reshaping in On-Policy Optimization</a><span class="ref-meta">Shaohang Wei et al. · 2026</span></div></li>
+    </ol>
+  </section>
+
+  <!-- BibTeX -->
+  <section class="editorial-section" id="bibtex">
+    <h2>BibTeX</h2>
+    <div class="bibtex-wrap">
+      <button type="button" class="copy-bib-btn">Copy BibTeX</button>
+<pre>@misc{wei2026onpolicydistillation,
+  title  = {On-Policy Distillation and Generalized Teachers: Dense Supervision, Drift Governance, and RL Synergy},
+  author = {Shaohang Wei},
+  year   = {2026},
+  url    = {https://sylvain-wei.github.io/blog/on-policy-distillation/}
+}</pre>
+    </div>
+  </section>
+
+  <footer class="page-footer">
+    <span><a href="../async-rl-systems/">← Prev: Part III (Environments &amp; Async Systems)</a></span>
+    <span><a href="../on-policy-optimization/">Back to Survey Hub ↑</a></span>
+  </footer>
+
+</main>
+
+<div class="lightbox-backdrop" id="figure-lightbox" role="dialog" aria-modal="true" aria-label="Enlarged diagram">
+  <div class="lightbox-panel">
+    <button type="button" class="lightbox-close" id="lightbox-close">Close [Esc]</button>
+    <div id="lightbox-body" style="margin-top: 28px;"></div>
+  </div>
+</div>
+
+</body>
+</html>

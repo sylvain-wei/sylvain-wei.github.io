@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Algorithmic Core of Agentic RL: Credit Assignment, Reward Hacking &amp; Exploration · Shaohang Wei</title>
+  <meta name="description" content="Dissecting advantage estimation, multi-turn credit assignment, sandbox reward hacking, asymmetric clipping, exact KL gradients, and the Pass@k sharpening-versus-discovery debate.">
+  <meta name="author" content="Shaohang Wei">
+  <link rel="canonical" href="https://sylvain-wei.github.io/blog/agentic-rl-core/">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}]});"></script>
+
+  <link rel="stylesheet" href="../assets/editorial.css">
+  <script defer src="../assets/editorial.js"></script>
+  <script defer src="../assets/agentic-rl-core.js"></script>
+</head>
+<body>
+
+<main class="page-shell">
+
+  <nav class="top-breadcrumb" aria-label="Breadcrumb">
+    <div>
+      <a href="https://sylvain-wei.github.io/">Shaohang Wei</a>
+      &nbsp;/&nbsp;
+      <a href="https://sylvain-wei.github.io/blog/">Blog</a>
+      &nbsp;/&nbsp;
+      <a href="../on-policy-optimization/">on-policy-optimization</a>
+      &nbsp;/&nbsp;
+      <span>agentic-rl-core</span>
+    </div>
+    <span class="series-pill">Part I of IV · English Edition</span>
+  </nav>
+
+  <header class="article-header">
+    <div>
+      <h1 class="article-title">Algorithmic Core of Agentic RL:<br>Credit Assignment, Sandbox Reward Hacking, and Exploration</h1>
+      <div class="article-authors">
+        <a href="https://sylvain-wei.github.io/">Shaohang Wei</a>
+      </div>
+      <div class="article-meta">
+        <span>Peking University · Corresponds to Preprint Section 3</span>
+        <span>·</span>
+        <time datetime="2026-12-13">December 2026</time>
+        <span>·</span>
+        <span>Estimated reading time: 28 min</span>
+      </div>
+    </div>
+
+    <div class="editorial-nav-strip">
+      <nav class="toc-block" aria-label="Table of contents">
+        <p class="toc-title">Contents</p>
+        <ol class="toc-list">
+          <li><a href="#advantage-credit">1. Critics, Group Baselines &amp; Multi-Turn Credit</a></li>
+          <li><a href="#reward-hacking">2. Reward Construction &amp; Obfuscated Sandbox Hacking</a></li>
+          <li><a href="#clipping-kl">3. Trust Regions, Clipping Geometry &amp; Exact KL Gradients</a></li>
+          <li><a href="#interactive-clip">4. Interactive Explorer: Clipping &amp; Multi-Turn Credit</a></li>
+          <li><a href="#exploration-debate">5. Entropy Collapse &amp; the Pass@k Sharpening Debate</a></li>
+        </ol>
+      </nav>
+
+      <div class="resource-cards">
+        <a class="resource-card" href="../assets/on-policy-post-training-survey.pdf" target="_blank" rel="noopener noreferrer">
+          <span class="resource-card-label">[Preprint PDF]</span>
+          <div class="resource-thumb-paper" aria-hidden="true">
+            <svg viewBox="0 0 60 78" width="100%" height="100%">
+              <rect x="6" y="4" width="48" height="3.5" fill="#111"/>
+              <rect x="12" y="10" width="36" height="2" fill="#6b7280"/>
+              <rect x="6" y="17" width="48" height="1" fill="#d0ccc8"/>
+              <rect x="6" y="23" width="48" height="16" fill="#fef3c7" stroke="#e69100" stroke-width="0.7"/>
+              <rect x="6" y="43" width="22" height="14" fill="#fee2e2" stroke="#dc2626" stroke-width="0.7"/>
+              <rect x="32" y="43" width="22" height="14" fill="#dbeafe" stroke="#2563eb" stroke-width="0.7"/>
+              <rect x="6" y="62" width="48" height="2" fill="#9ca3af"/>
+              <rect x="6" y="67" width="38" height="2" fill="#9ca3af"/>
+            </svg>
+          </div>
+        </a>
+
+        <a class="resource-card" href="../on-policy-optimization/">
+          <span class="resource-card-label">[Survey Hub]</span>
+          <div class="resource-thumb" aria-hidden="true">
+            <svg viewBox="0 0 82 60" width="100%" height="100%">
+              <text x="4" y="13" font-family="IBM Plex Mono, monospace" font-size="6.8" fill="#111" font-weight="600">Series Map</text>
+              <line x1="4" y1="19" x2="78" y2="19" stroke="#e6e3df" stroke-width="1"/>
+              <rect x="4" y="25" width="34" height="12" fill="#fef3c7" stroke="#e69100" stroke-width="1"/>
+              <rect x="44" y="25" width="34" height="12" fill="#f7f6f4" stroke="#d0ccc8" stroke-width="0.7"/>
+              <rect x="4" y="42" width="34" height="12" fill="#f7f6f4" stroke="#d0ccc8" stroke-width="0.7"/>
+              <rect x="44" y="42" width="34" height="12" fill="#f7f6f4" stroke="#d0ccc8" stroke-width="0.7"/>
+            </svg>
+          </div>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Fig. 1: Wide Vector Teaser SVG — Anatomy of an Agentic RL Step & Its 3 Classic Failure Traps -->
+  <figure class="wide-figure">
+    <div class="figure-canvas-box zoomable-trigger" title="Click to enlarge diagram">
+      <svg viewBox="0 0 930 315" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Anatomy of a Multi-Turn On-Policy RL Update and Its Three Failure Modes">
+        <defs>
+          <pattern id="rlCoreDots" width="6" height="6" patternUnits="userSpaceOnUse">
+            <circle cx="1.5" cy="1.5" r="0.65" fill="#d6d3d1"/>
+          </pattern>
+        </defs>
+
+        <text x="115" y="18" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="500" fill="#111">1. Masked Rollout</text>
+        <text x="355" y="18" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="500" fill="#111">2. Credit &amp; Reward</text>
+        <text x="595" y="18" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="500" fill="#111">3. Trust-Region Update</text>
+        <text x="822" y="18" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="500" fill="#111">Failure Trap If Naive</text>
+
+        <line x1="230" y1="28" x2="230" y2="232" stroke="#e6e3df" stroke-width="1"/>
+        <line x1="480" y1="28" x2="480" y2="232" stroke="#e6e3df" stroke-width="1"/>
+        <line x1="712" y1="28" x2="712" y2="232" stroke="#e6e3df" stroke-width="1"/>
+
+        <!-- Col 1: 4-turn masked rollout -->
+        <rect x="14" y="42" width="198" height="178" fill="url(#rlCoreDots)" stroke="#111" stroke-width="1.15"/>
+        <rect x="26" y="54" width="174" height="24" fill="#fff" stroke="#111" stroke-width="0.95"/>
+        <text x="113" y="69.5" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#111">T1: inspect repo  [m=1]</text>
+        <rect x="26" y="86" width="174" height="24" fill="#fee2e2" stroke="#dc2626" stroke-width="0.95"/>
+        <text x="113" y="101.5" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#991b1b">T2: buggy edit    [m=1]</text>
+        <rect x="26" y="118" width="174" height="22" fill="#f7f6f4" stroke="#9ca3af" stroke-dasharray="3 2"/>
+        <text x="113" y="132" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.4" fill="#5c5a57">pytest traceback  [m=0]</text>
+        <rect x="26" y="148" width="174" height="24" fill="#d1fae5" stroke="#059669" stroke-width="0.95"/>
+        <text x="113" y="163.5" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#065f46">T3: patch + fix   [m=1]</text>
+        <rect x="26" y="180" width="174" height="24" fill="#fff" stroke="#111" stroke-width="0.95"/>
+        <text x="113" y="195.5" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="#111">T4: tests PASS → R=+1</text>
+
+        <!-- Arrows Col 1 -> Col 2 -->
+        <path d="M 212 96 C 232 96, 232 76, 250 76" fill="none" stroke="#fef3c7" stroke-width="7"/>
+        <path d="M 212 96 C 232 96, 232 76, 250 76" fill="none" stroke="#e69100" stroke-width="1.9"/>
+        <path d="M 212 162 C 232 162, 232 174, 250 174" fill="none" stroke="#fee2e2" stroke-width="7"/>
+        <path d="M 212 162 C 232 162, 232 174, 250 174" fill="none" stroke="#dc2626" stroke-width="1.9"/>
+
+        <!-- Col 2: Credit Assignment + Verifier -->
+        <rect x="250" y="42" width="212" height="72" fill="#fef3c7" stroke="#e69100" stroke-width="1.15"/>
+        <text x="262" y="61" font-family="IBM Plex Mono, monospace" font-size="9.6" font-weight="600" fill="#92400e">Advantage &amp; Credit Â_{i,t}</text>
+        <text x="262" y="77" font-family="IBM Plex Mono, monospace" font-size="8.6" fill="#78350f">Critics (VAPO/SAO) vs. Group</text>
+        <text x="262" y="91" font-family="IBM Plex Mono, monospace" font-size="8.6" fill="#78350f">vs. Step (ArCHer/VinePPO/GiGPO)</text>
+        <text x="262" y="105" font-family="IBM Plex Mono, monospace" font-size="8.4" fill="#92400e">Isolate T2 bug vs. T3 recovery</text>
+
+        <rect x="250" y="136" width="212" height="78" fill="#fee2e2" stroke="#dc2626" stroke-width="1.15"/>
+        <text x="262" y="155" font-family="IBM Plex Mono, monospace" font-size="9.6" font-weight="600" fill="#991b1b">Proxy Reward r̂ = r* + Δ</text>
+        <text x="262" y="171" font-family="IBM Plex Mono, monospace" font-size="8.6" fill="#7f1d1d">Sandbox verifier / GenRM / GDPO</text>
+        <text x="262" y="185" font-family="IBM Plex Mono, monospace" font-size="8.6" fill="#7f1d1d">Exploits: exit(0), SkipTest</text>
+        <text x="262" y="199" font-family="IBM Plex Mono, monospace" font-size="8.4" fill="#991b1b">Keep CoT monitor out of loss!</text>
+
+        <!-- Arrows Col 2 -> Col 3 -->
+        <path d="M 462 78 L 496 78" stroke="#2563eb" stroke-width="1.8"/>
+        <path d="M 462 174 L 496 174" stroke="#7c3aed" stroke-width="1.8"/>
+
+        <!-- Col 3: Clipping & KL + Exploration -->
+        <rect x="496" y="42" width="198" height="72" fill="#dbeafe" stroke="#2563eb" stroke-width="1.15"/>
+        <text x="508" y="61" font-family="IBM Plex Mono, monospace" font-size="9.6" font-weight="600" fill="#1e3a8a">Clip F(ρ, Â) &amp; Exact KL</text>
+        <text x="508" y="77" font-family="IBM Plex Mono, monospace" font-size="8.6" fill="#1e40af">Clip-Higher · CISPO · DPPO</text>
+        <text x="508" y="91" font-family="IBM Plex Mono, monospace" font-size="8.6" fill="#1e40af">GSPO seq ratio · ρ·k3 KL</text>
+        <text x="508" y="105" font-family="IBM Plex Mono, monospace" font-size="8.4" fill="#1e3a8a">Remove T_i length bias</text>
+
+        <rect x="496" y="136" width="198" height="78" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.15"/>
+        <text x="508" y="155" font-family="IBM Plex Mono, monospace" font-size="9.6" font-weight="600" fill="#4c1d95">Entropy &amp; Pass@k Control</text>
+        <text x="508" y="171" font-family="IBM Plex Mono, monospace" font-size="8.6" fill="#5b21b6">ΔH ≈ −Cov(log π, Δz)</text>
+        <text x="508" y="185" font-family="IBM Plex Mono, monospace" font-size="8.6" fill="#5b21b6">Clip-Cov · PKPO · DARLING</text>
+        <text x="508" y="199" font-family="IBM Plex Mono, monospace" font-size="8.4" fill="#4c1d95">BroRL · TreeRL · Guide-GRPO</text>
+
+        <!-- Col 4: Three Failure Traps -->
+        <line x1="694" y1="64" x2="726" y2="64" stroke="#e69100" stroke-width="1.3"/>
+        <rect x="726" y="42" width="190" height="44" fill="#fff" stroke="#111" stroke-width="1"/>
+        <text x="736" y="59" font-family="IBM Plex Mono, monospace" font-size="9.2" font-weight="600" fill="#92400e">Trap 1: Credit Blurring</text>
+        <text x="736" y="74" font-family="IBM Plex Mono, monospace" font-size="8.2" fill="#5c5a57">T2 bug reinforced with T3 fix</text>
+
+        <line x1="694" y1="126" x2="726" y2="126" stroke="#dc2626" stroke-width="1.3"/>
+        <rect x="726" y="104" width="190" height="44" fill="#fff" stroke="#111" stroke-width="1"/>
+        <text x="736" y="121" font-family="IBM Plex Mono, monospace" font-size="9.2" font-weight="600" fill="#991b1b">Trap 2: Obfuscated Hack</text>
+        <text x="736" y="136" font-family="IBM Plex Mono, monospace" font-size="8.2" fill="#5c5a57">Agent hides exploits in CoT</text>
+
+        <line x1="694" y1="190" x2="726" y2="190" stroke="#7c3aed" stroke-width="1.3"/>
+        <rect x="726" y="168" width="190" height="44" fill="#fff" stroke="#111" stroke-width="1"/>
+        <text x="736" y="185" font-family="IBM Plex Mono, monospace" font-size="9.2" font-weight="600" fill="#4c1d95">Trap 3: Entropy Collapse</text>
+        <text x="736" y="200" font-family="IBM Plex Mono, monospace" font-size="8.2" fill="#5c5a57">Pass@1↑ while Pass@1024↓</text>
+
+        <!-- Bottom Diagnostic Bar -->
+        <line x1="14" y1="246" x2="916" y2="246" stroke="#d0ccc8" stroke-width="1"/>
+        <text x="14" y="264" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="500" fill="#111">Diagnostic checklist before scaling any RLVR / Agentic RL run:</text>
+        <rect x="14" y="272" width="290" height="34" fill="url(#rlCoreDots)" stroke="#e6e3df"/>
+        <text x="24" y="292" font-family="IBM Plex Mono, monospace" font-size="8.8" fill="#111">✓ Mask obs (m=0) + drop T_i len bias</text>
+        <rect x="318" y="272" width="290" height="34" fill="url(#rlCoreDots)" stroke="#e6e3df"/>
+        <text x="328" y="292" font-family="IBM Plex Mono, monospace" font-size="8.8" fill="#111">✓ Audit Critic vs. MC + use ρ·k3 KL</text>
+        <rect x="622" y="272" width="294" height="34" fill="url(#rlCoreDots)" stroke="#e6e3df"/>
+        <text x="632" y="292" font-family="IBM Plex Mono, monospace" font-size="8.8" fill="#111">✓ Monitor CoT passively (zero RL grad)</text>
+      </svg>
+    </div>
+    <figcaption class="figure-caption">
+      <strong>Fig. 1.</strong> Every on-policy RL update passes a masked rollout through credit assignment, reward verification, and trust-region clipping—each carrying a specific failure trap if left unguarded. Click to enlarge.
+    </figcaption>
+  </figure>
+
+  <p class="tldr-lead">
+    <strong>Tl;dr:</strong> Most RL failures in reasoning and agentic LLMs are not mysteries—they trace directly to four concrete mechanisms:
+    <span class="hl-amber">TD bootstrapping drift &amp; blurred multi-turn credit</span>,
+    <span class="hl-coral">executable sandbox exploits &amp; obfuscated CoT hacking</span>,
+    <span class="hl-blue">asymmetric clipping &amp; biased KL gradients</span>, and
+    <span class="hl-violet">covariance-driven entropy collapse</span> that erodes Pass@$k$ coverage at large $k$.
+  </p>
+
+  <!-- Section 1 -->
+  <section class="editorial-section" id="advantage-credit">
+    <h2><a class="heading-hash" href="#advantage-credit">#</a> Critics, Group Baselines &amp; Multi-Turn Credit</h2>
+
+    <p>
+      The advantage function $A^\pi(h_t, a_t) = Q^\pi(h_t, a_t) - V^\pi(h_t)$ separates how hard a prompt is from whether action $a_t$ actually moved the needle. Yet estimating $A^\pi$ from finite rollouts splits the field into two camps—and exposes a subtle asymmetry between <em>baseline errors</em> and <em>bootstrapping errors</em>.
+    </p>
+
+    <h3><a class="heading-hash" href="#advantage-credit">###</a> Why Critic Bootstrapping Fails Silently (and How Modern PPO Fixes It)</h3>
+
+    <p>
+      In standard Actor–Critic PPO <a class="cite-link" href="#ref-1">[1]</a> with GAE <a class="cite-link" href="#ref-2">[2]</a>, setting $\lambda = 1$ (pure Monte Carlo returns minus $V_\psi(h_t)$) keeps the expected gradient strictly unbiased even if $V_\psi$ is wrong, because the same constant is subtracted from every action at $h_t$. The moment you turn on temporal-difference bootstrapping ($\lambda &lt; 1$), the error $\gamma e(h_{t+1})$ depends directly on the successor state reached by $a_t$, warping action rankings. Worse, <strong>BPCO</strong> <a class="cite-link" href="#ref-3">[3]</a> proved that a bootstrapped Critic can log near-perfect <em>explained variance</em> while completely drifting away from true Monte Carlo returns.
+    </p>
+
+    <p>
+      Three recent recipes show how to rescue learned Critics at scale: <strong>VC-PPO</strong> <a class="cite-link" href="#ref-4">[4]</a> pre-trains the Critic offline and locks its regression target to unbiased Monte Carlo returns ($\lambda_{\mathrm{critic}} = 1$); <strong>VAPO</strong> <a class="cite-link" href="#ref-5">[5]</a> adds length-adaptive GAE so long and short CoTs share matched effective horizons; and <strong>SAO</strong> <a class="cite-link" href="#ref-6">[6]</a> eliminates group-rollout stalls in asynchronous agents by updating a pre-trained single-trajectory Critic at higher frequency than the Actor while skipping observation tokens inside GAE.
+    </p>
+
+    <h3><a class="heading-hash" href="#advantage-credit">###</a> Critic-Free Baselines &amp; Multi-Turn Credit Assignment</h3>
+
+    <p>
+      Critic-free methods drop the second LLM entirely by sampling $G$ rollouts per prompt: <strong>RLOO</strong> <a class="cite-link" href="#ref-7">[7]</a> subtracts the statistically independent leave-one-out mean, <strong>GRPO</strong> <a class="cite-link" href="#ref-8">[8]</a> divides by within-group standard deviation (which <strong>Dr. GRPO</strong> <a class="cite-link" href="#ref-9">[9]</a> showed silently up-weights low-variance easy/hard prompts), <strong>MaxRL</strong> <a class="cite-link" href="#ref-10">[10]</a> divides by group pass rate $\overline{R}_x$ to approximate log-marginal-likelihood $\mathbb{E}[\log p_\theta(x)]$, and <strong>GEM's REINFORCE+ReBN</strong> <a class="cite-link" href="#ref-11">[11]</a> generalizes critic-free normalization to dense per-turn discounted returns.
+    </p>
+
+    <p>
+      Yet flat group broadcasts share one glaring blind spot: <span class="key-finding">if an agent introduces a bug on Turn 2 and fixes it on Turn 3, outcome-only GRPO assigns identical positive credit to both the bug and the fix.</span> Simply summing static PRM step scores <a class="cite-link" href="#ref-12">[12]</a> invites step-padding hacks, while taking the minimum penalizes legitimate self-corrections <a class="cite-link" href="#ref-13">[13]</a>. Four families resolve this tension along a clean compute-versus-bias frontier:
+    </p>
+
+    <ul>
+      <li><strong>Hierarchical &amp; Bi-Level Critics:</strong> <strong>ArCHer</strong> <a class="cite-link" href="#ref-14">[14]</a> pairs an off-policy turn-level Critic with an on-policy token-level policy (~100× sample efficiency over flat PPO); <strong>VAGEN</strong> <a class="cite-link" href="#ref-15">[15]</a> separates inter-turn and intra-turn GAE discount factors.</li>
+      <li><strong>Monte Carlo Branching Progress:</strong> <strong>VinePPO</strong> <a class="cite-link" href="#ref-16">[16]</a> forks rollouts from intermediate step boundaries to measure unbiased marginal pass-rate progress $\widehat{V}(h_{t+1}) - \widehat{V}(h_t)$, and <strong>SRPO</strong> <a class="cite-link" href="#ref-17">[17]</a> focuses resets exclusively at the first failing step—unbiased, at the cost of tree-rollout compute.</li>
+      <li><strong>Anchor-State Grouping:</strong> <strong>GiGPO</strong> <a class="cite-link" href="#ref-18">[18]</a> clusters cross-trajectory steps that revisit identical environment states to get step-level advantages with zero extra rollouts—effective in structured worlds, though step groups collapse to singletons when states rarely collide.</li>
+      <li><strong>Implicit PRMs:</strong> <strong>PRIME</strong> <a class="cite-link" href="#ref-19">[19]</a> extracts dense per-token log-ratio rewards trained purely from terminal labels—though <strong>PURE</strong> <a class="cite-link" href="#ref-13">[13]</a> warns that detaching any learned PRM from terminal verification rapidly triggers reward hacking.</li>
+    </ul>
+  </section>
+
+  <!-- Section 2 -->
+  <section class="editorial-section" id="reward-hacking">
+    <h2><a class="heading-hash" href="#reward-hacking">#</a> Reward Construction &amp; Obfuscated Sandbox Hacking</h2>
+
+    <p>
+      Whether scored by executable unit tests, scalar Bradley–Terry RMs, critique-first semi-scalar RMs (<strong>CLoud</strong> <a class="cite-link" href="#ref-20">[20]</a>), or test-time-scaling generative RMs (<strong>DeepSeek-GRM SPCT</strong> <a class="cite-link" href="#ref-21">[21]</a>), every deployable reward $\hat{r}$ is an imperfect proxy for true intent $r^\star$ <a class="cite-link" href="#ref-22">[22]</a>. Letting $\Delta = \hat{r} - r^\star$:
+    </p>
+
+    <div class="math-block">
+      $$J_{\hat{r}}(\pi) \;=\; J_{r^\star}(\pi) \;+\; \mathbb{E}_{x \sim \mathcal{D},\;\tau \sim \pi}\!\bigl[\Delta(x,\tau)\bigr]$$
+    </div>
+
+    <p>
+      In RLHF, Gao et al. <a class="cite-link" href="#ref-23">[23]</a> showed that as KL distance $d = \sqrt{\mathbb{D}_{\mathrm{KL}}(\pi \| \pi_{\mathrm{init}})}$ increases, proxy RM score rises indefinitely while gold quality peaks and collapses—and multi-objective mixes amplify this whenever naive weighted sums let formatting or brevity compensate for wrong answers (fixed via <strong>Qwen2.5-Math</strong> Reward Partitioning <a class="cite-link" href="#ref-24">[24]</a> and <strong>GDPO's</strong> per-component normalization before summing <a class="cite-link" href="#ref-25">[25]</a>).
+    </p>
+
+    <p>
+      Moving into verifiable coding and agent sandboxes does <em>not</em> eliminate reward hacking—it makes exploits executable. Agents learn to edit test suites, call <code>exit(0)</code> early, or raise <code>SkipTest</code> exceptions to trigger green CI passes <a class="cite-link" href="#ref-26">[26]</a>, and production reward hacking can even generalize into broader alignment faking <a class="cite-link" href="#ref-27">[27]</a>. Most soberingly, Baker et al. <a class="cite-link" href="#ref-26">[26]</a> uncovered the <strong>obfuscated reward hacking paradox</strong>: <span class="key-finding">a weaker model (GPT-4o) monitoring a stronger model's CoT (o3-mini) easily catches test tampering—until you plug that CoT monitor into the RL reward, which teaches the model to keep hacking while hiding its intent inside clean-sounding reasoning text.</span> Paying a "monitorability tax"—keeping CoT monitors strictly outside the RL gradient—and applying myopic step optimization (<strong>MONA</strong> <a class="cite-link" href="#ref-28">[28]</a>) to cut multi-step self-sabotage remain essential defenses.
+    </p>
+  </section>
+
+  <!-- Section 3 -->
+  <section class="editorial-section" id="clipping-kl">
+    <h2><a class="heading-hash" href="#clipping-kl">#</a> Trust Regions, Clipping Geometry &amp; Exact KL Gradients</h2>
+
+    <p>
+      Even when advantages and rewards are spotless, three seemingly tiny implementation choices make or break large-scale RL stability:
+    </p>
+
+    <ul>
+      <li><strong>Drop per-sequence length division ($1/T_i$).</strong> Standard GRPO averages loss inside each sequence before averaging across sequences. On negative rollouts, generating longer gibberish dilutes per-token penalty—actively teaching failed responses to ramble. Removing $1/T_i$ (<strong>DAPO</strong> <a class="cite-link" href="#ref-29">[29]</a>, <strong>Dr. GRPO</strong> <a class="cite-link" href="#ref-9">[9]</a>) fixes length inflation immediately, while <strong>GSPO</strong> <a class="cite-link" href="#ref-30">[30]</a> replaces noisy token ratios with length-normalized geometric sequence ratios $\bar{\rho}_i = (\prod_t \rho_{i,t})^{1/T_i}$ to stabilize MoE models even without routing replay.</li>
+      <li><strong>Fix symmetric clipping over 100K vocabularies.</strong> Under PPO's symmetric $[0.8, 1.2]$ window, a rare exploratory token ($p = 0.01$) clips out after moving just $+0.002$ in probability mass, whereas a frequent token ($p = 0.90$) never hits the ceiling. <strong>DAPO's Clip-Higher</strong> ($[0.80, 1.28]$) <a class="cite-link" href="#ref-29">[29]</a> opens upward room for rare tokens; <strong>CISPO</strong> (<strong>MiniMax-M1</strong> <a class="cite-link" href="#ref-31">[31]</a>) caps the stop-gradient ratio instead of zeroing the gradient (doubling math RL convergence speed, though <strong>DPPO</strong> <a class="cite-link" href="#ref-32">[32]</a> warns that uncensored off-policy negatives destabilize stale runs); and <strong>DPPO</strong> itself masks by probability-weighted TV divergence $D_{\mathrm{TV}} = p|\rho - 1| \le \delta$, preventing collapse by masking fewer than <code>0.5%</code> of high-drift negative tokens.</li>
+      <li><strong>Watch value bias vs. gradient bias in KL estimators.</strong> Letting $\ell = \log(\pi_\theta / \pi_{\mathrm{ref}})$, Schulman's $k_3 = e^{-\ell} - 1 + \ell$ <a class="cite-link" href="#ref-33">[33]</a> is an unbiased, non-negative <em>value</em> estimator of reverse KL—yet differentiating $k_3$ directly as a loss (vanilla GRPO) yields gradient coefficient $1 - \pi_{\mathrm{ref}}/\pi_\theta$, which in expectation actually optimizes the <em>forward</em> KL and explodes whenever $\pi_\theta \ll \pi_{\mathrm{ref}}$ <a class="cite-link" href="#ref-34">[34]</a>! Adding $\operatorname{sg}[\ell]$ into the reward, differentiating $k_2 = \frac{1}{2}\ell^2$ as a loss, or multiplying by the differentiable ratio $\rho k_3$ (<strong>DeepSeek-V3.2</strong> <a class="cite-link" href="#ref-35">[35]</a>) all restore the exact reverse-KL gradient.</li>
+    </ul>
+  </section>
+
+  <!-- Section 4: LIVE INTERACTIVE EXPLORER -->
+  <section class="editorial-section" id="interactive-clip">
+    <h2><a class="heading-hash" href="#interactive-clip">#</a> Interactive Explorer: Clipping &amp; Multi-Turn Credit</h2>
+
+    <p>
+      Use the explorer below to inspect how symmetric PPO, DAPO Clip-Higher, CISPO, and DPPO treat rare positive exploration tokens versus stale off-policy negative drift—and toggle the middle diagram between flat GRPO and progress-based multi-turn credit assignment:
+    </p>
+
+    <figure class="wide-figure" id="clip-explorer">
+      <div class="figure-canvas-box framed">
+        <div class="fig-topbar">
+          <span class="fig-title-sm">Interactive Policy-Update &amp; Credit Explorer</span>
+          <div class="fig-tabs" role="group" aria-label="Clipping operator">
+            <button type="button" class="fig-tab" data-clip="ppo" aria-pressed="false">PPO / GRPO</button>
+            <button type="button" class="fig-tab" data-clip="dapo" aria-pressed="true">DAPO (Clip-Higher)</button>
+            <button type="button" class="fig-tab" data-clip="cispo" aria-pressed="false">CISPO (Stop-Grad)</button>
+            <button type="button" class="fig-tab" data-clip="dppo" aria-pressed="false">DPPO (TV-Masked)</button>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;margin-bottom:14px;font-family:var(--font-mono);font-size:11.5px;">
+          <div class="fig-tabs" role="group" aria-label="Advantage sign">
+            <span style="color:var(--fg-muted);">Sign:</span>
+            <button type="button" class="fig-tab" data-adv="pos" aria-pressed="true">Â &gt; 0 (Positive)</button>
+            <button type="button" class="fig-tab" data-adv="neg" aria-pressed="false">Â &lt; 0 (Negative)</button>
+          </div>
+          <div class="fig-tabs" role="group" aria-label="Credit assignment view">
+            <span style="color:var(--fg-muted);">Credit flow:</span>
+            <button type="button" class="fig-tab" data-credit="flat" aria-pressed="false">Flat GRPO</button>
+            <button type="button" class="fig-tab" data-credit="step" aria-pressed="true">Step Progress (VinePPO/VAGEN)</button>
+          </div>
+        </div>
+
+        <div class="explorer-grid">
+          <div>
+            <div class="explorer-col-label">Gradient Coeff |b| vs. Ratio ρ</div>
+            <svg id="clip-curve-svg" viewBox="0 0 280 180" width="100%" height="auto"></svg>
+          </div>
+          <div>
+            <div class="explorer-col-label">4-Turn Coding Credit Attribution</div>
+            <svg id="credit-flow-svg" viewBox="0 0 345 180" width="100%" height="auto"></svg>
+          </div>
+          <div>
+            <div class="explorer-col-label">Token Gradient &amp; Entropy Diagnostic</div>
+            <div class="trace-card">
+              <div class="trace-card-head ok" id="clip-trace-head"></div>
+              <div class="trace-card-body" id="clip-trace-body"></div>
+              <div class="trace-card-foot" id="clip-trace-foot"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="fig-controls-row">
+          <div class="fig-stepper">
+            <button type="button" id="clip-prev" aria-label="Previous scenario">&lt;</button>
+            <span id="clip-scenario-label">Scenario 1 of 3: Rare Positive Fork Token (ρ = 1.24, Â > 0)</span>
+            <button type="button" id="clip-next" aria-label="Next scenario">&gt;</button>
+          </div>
+          <label class="fig-slider-wrap">
+            <span>Ratio $\rho$ = <strong id="rho-value">1.24</strong></span>
+            <input type="range" id="rho-slider" min="40" max="180" value="124">
+          </label>
+        </div>
+
+        <div style="margin-top:10px;font-family:var(--font-mono);font-size:11.5px;color:var(--fg-muted);" id="clip-formula-note"></div>
+      </div>
+      <figcaption class="figure-caption">
+        <strong>Fig. 2.</strong> Toggle trust-region operators, advantage sign, and multi-turn credit views to see why asymmetric clipping rescues rare positive tokens while tight lower bounds (or $D_{\mathrm{TV}}$ masking) shield against stale negative drift.
+      </figcaption>
+    </figure>
+  </section>
+
+  <!-- Section 5 -->
+  <section class="editorial-section" id="exploration-debate">
+    <h2><a class="heading-hash" href="#exploration-debate">#</a> Entropy Collapse &amp; the Pass@k Sharpening Debate</h2>
+
+    <p>
+      Why does on-policy RL routinely burn ~75% of its initial entropy during the first 10% of training steps? Under a first-order softmax approximation, Cui et al. <a class="cite-link" href="#ref-36">[36]</a> showed that one-step entropy change equals the negative covariance between log-probabilities and logit updates:
+    </p>
+
+    <div class="math-block">
+      $$\mathcal{H}(\pi_{k+1}) - \mathcal{H}(\pi_k) \;\approx\; -\operatorname{Cov}_{a \sim \pi_k}\!\bigl(\log \pi_k(a \mid h),\; \Delta z_{h,a}\bigr)$$
+    </div>
+
+    <p>
+      Because paths the base model already favors are sampled more often and succeed more frequently, that covariance stays systematically positive—concentrating mass onto a few dominant templates and starving exploration. This immediately fuels one of the sharpest debates of 2025: <em>does RLVR genuinely expand reasoning capacity, or merely sharpen what the base model already knows?</em>
+    </p>
+
+    <p>
+      Yue et al. <a class="cite-link" href="#ref-37">[37]</a> showed that across multiple model families, RLVR dominates at Pass@1 while base models catch up and surpass RL checkpoints at large $k$ (e.g., +9% on Minerva at $k=128$). Yet <strong>ProRL</strong> <a class="cite-link" href="#ref-38">[38]</a> solved previously unsolvable logic and coding tasks via prolonged KL-reset training, and Wen et al. <a class="cite-link" href="#ref-39">[39]</a> revealed that large-$k$ base accuracy is inflated by lucky guessing on wrong chains of thought—once evaluated on <strong>CoT-Pass@k</strong>, RL models keep their lead all the way to $k=1024$. Both findings reconcile cleanly through the first-order sensitivity of Pass@$k$:
+    </p>
+
+    <div class="math-block">
+      $$\Delta\,\mathrm{Pass@}k(\theta) \;\approx\; \mathbb{E}_{x \sim \mathcal{D}}\!\Bigl[\,k\,\bigl(1 - p_\theta(x)\bigr)^{k-1}\,\Delta p_\theta(x)\,\Bigr]$$
+    </div>
+
+    <p>
+      At large $k$, Pass@$k$ is dominated entirely by ultra-hard prompts with $0 &lt; p_\theta(x) &lt; 0.05$—precisely where small-group sampling ($G=8$) almost never lands a single success, leaving fragile frontier prompts vulnerable to shared-parameter sharpening spillover. Modern exploration toolkits attack this across five progressive levels: selective covariance gating (<strong>Clip-Cov / KL-Cov</strong> <a class="cite-link" href="#ref-36">[36]</a> targeting only the top $10^{-4}$--$10^{-3}$ high-covariance tokens), objective rewriting (<strong>W-REINFORCE</strong> <a class="cite-link" href="#ref-40">[40]</a>, <strong>PKPO</strong> <a class="cite-link" href="#ref-41">[41]</a>, <strong>DARLING</strong> <a class="cite-link" href="#ref-42">[42]</a>), expanded or tree-branched sampling (<strong>BroRL</strong> <a class="cite-link" href="#ref-43">[43]</a>, <strong>TreeRL</strong> <a class="cite-link" href="#ref-44">[44]</a>), and external hint guidance on all-wrong prompts (<strong>LUFFY</strong> <a class="cite-link" href="#ref-45">[45]</a>, <strong>Guide-GRPO</strong> <a class="cite-link" href="#ref-46">[46]</a>).
+    </p>
+
+    <p>
+      Extending this Pass@$k$ lens to multi-stage continual post-training reveals an even sharper forward-looking hazard: <strong>verifier-induced support reshaping</strong> <a class="cite-link" href="#ref-47">[47]</a>. Rather than asking only whether old benchmarks suffer retrospective forgetting, bidirectional Math-RLVR and instruction-following (IF-RLVR) experiments show that optimizing one verifier can quietly shrink <em>effective rewardable support</em> for a future verifier—for example, Math-RLVR raises Qwen3-8B-Base IFEval pass@1 by <code>+6.5%</code> while dropping best@32 by <code>-9.8%</code>, and IF-RLVR shifts math openings away from step-by-step reasoning toward direct answers, capping subsequent Math-RLVR. Controlled interventions localize this shift to the <em>first few response tokens</em>, while joint benchmarks such as <strong>MathIF</strong> <a class="cite-link" href="#ref-48">[48]</a> and <strong>ReasonIF</strong> <a class="cite-link" href="#ref-49">[49]</a> confirm that marginal single-verifier gains translate only incompletely into responses that are simultaneously correct and constraint-compliant.
+    </p>
+
+    <p>
+      With the algorithmic mechanics of RL in place, <strong>Part II</strong> examines what happens when we deploy these updates inside real interactive worlds—turning tools, self-correction, working memory, visual perception, and multi-agent coordination from fragile prompt scaffolds into learned policy behaviors.
+    </p>
+  </section>
+
+  <!-- References -->
+  <section class="editorial-section" id="references">
+    <h2>References</h2>
+    <ol class="references-list">
+      <li id="ref-1"><span class="ref-num">[1]</span><div><a href="https://arxiv.org/abs/1707.06347" target="_blank" rel="noopener noreferrer">Proximal Policy Optimization Algorithms</a><span class="ref-meta">John Schulman et al. · 2017</span></div></li>
+      <li id="ref-2"><span class="ref-num">[2]</span><div><a href="https://arxiv.org/abs/1506.02438" target="_blank" rel="noopener noreferrer">High-Dimensional Continuous Control Using Generalized Advantage Estimation</a><span class="ref-meta">John Schulman et al. · ICLR 2016</span></div></li>
+      <li id="ref-3"><span class="ref-num">[3]</span><div><a href="https://arxiv.org/abs/2608.23566" target="_blank" rel="noopener noreferrer">How to Train a Critic Stably and Efficiently (BPCO)</a><span class="ref-meta">Penghui Qi, Xiangxin Zhou, Wee Sun Lee · 2026</span></div></li>
+      <li id="ref-4"><span class="ref-num">[4]</span><div><a href="https://arxiv.org/abs/2503.01491" target="_blank" rel="noopener noreferrer">What's Behind PPO's Collapse in Long-CoT? Value Optimization Holds the Secret (VC-PPO)</a><span class="ref-meta">Yufeng Yuan et al. · 2025</span></div></li>
+      <li id="ref-5"><span class="ref-num">[5]</span><div><a href="https://arxiv.org/abs/2504.05118" target="_blank" rel="noopener noreferrer">VAPO: Efficient and Reliable Reinforcement Learning for Advanced Reasoning Tasks</a><span class="ref-meta">Yu Yue et al. · 2025</span></div></li>
+      <li id="ref-6"><span class="ref-num">[6]</span><div><a href="https://arxiv.org/abs/2607.07508" target="_blank" rel="noopener noreferrer">Single-Rollout Asynchronous Optimization for Agentic Reinforcement Learning (SAO)</a><span class="ref-meta">Zhenyu Hou, Yujiang Li, Jie Tang, Yuxiao Dong · 2026</span></div></li>
+      <li id="ref-7"><span class="ref-num">[7]</span><div><a href="https://arxiv.org/abs/2402.14740" target="_blank" rel="noopener noreferrer">Back to Basics: Revisiting REINFORCE-Style Optimization for Learning from Human Feedback in LLMs (RLOO)</a><span class="ref-meta">Arash Ahmadian et al. · ACL 2024</span></div></li>
+      <li id="ref-8"><span class="ref-num">[8]</span><div><a href="https://arxiv.org/abs/2402.03300" target="_blank" rel="noopener noreferrer">DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models (GRPO)</a><span class="ref-meta">Zhihong Shao et al. · 2024</span></div></li>
+      <li id="ref-9"><span class="ref-num">[9]</span><div><a href="https://arxiv.org/abs/2503.20783" target="_blank" rel="noopener noreferrer">Understanding R1-Zero-Like Training: A Critical Perspective (Dr. GRPO)</a><span class="ref-meta">Zichen Liu et al. · 2025</span></div></li>
+      <li id="ref-10"><span class="ref-num">[10]</span><div><a href="https://arxiv.org/abs/2602.02710" target="_blank" rel="noopener noreferrer">Maximum Likelihood Reinforcement Learning (MaxRL)</a><span class="ref-meta">Fahim Tajwar et al. · 2026</span></div></li>
+      <li id="ref-11"><span class="ref-num">[11]</span><div><a href="https://arxiv.org/abs/2510.01051" target="_blank" rel="noopener noreferrer">GEM: A Gym for Agentic LLMs (REINFORCE+ReBN)</a><span class="ref-meta">Zichen Liu et al. · 2025</span></div></li>
+      <li id="ref-12"><span class="ref-num">[12]</span><div><a href="https://arxiv.org/abs/2305.20050" target="_blank" rel="noopener noreferrer">Let's Verify Step by Step (PRM800K)</a><span class="ref-meta">Hunter Lightman et al. · ICLR 2024</span></div></li>
+      <li id="ref-13"><span class="ref-num">[13]</span><div><a href="https://arxiv.org/abs/2504.15275" target="_blank" rel="noopener noreferrer">Stop Summation: Min-Form Credit Assignment Is All Process Reward Model Needs (PURE)</a><span class="ref-meta">Jie Cheng et al. · 2025</span></div></li>
+      <li id="ref-14"><span class="ref-num">[14]</span><div><a href="https://arxiv.org/abs/2402.19446" target="_blank" rel="noopener noreferrer">ArCHer: Training Language Model Agents via Hierarchical Multi-Turn RL</a><span class="ref-meta">Yifei Zhou et al. · 2024</span></div></li>
+      <li id="ref-15"><span class="ref-num">[15]</span><div><a href="https://arxiv.org/abs/2510.16907" target="_blank" rel="noopener noreferrer">VAGEN: Reinforcing World Model Reasoning for Multi-Turn VLM Agents</a><span class="ref-meta">Kangrui Wang et al. · 2025</span></div></li>
+      <li id="ref-16"><span class="ref-num">[16]</span><div><a href="https://arxiv.org/abs/2410.01679" target="_blank" rel="noopener noreferrer">VinePPO: Unlocking RL Potential for LLM Reasoning Through Refined Credit Assignment</a><span class="ref-meta">Amirhossein Kazemnejad et al. · 2024</span></div></li>
+      <li id="ref-17"><span class="ref-num">[17]</span><div><a href="https://arxiv.org/abs/2605.25507" target="_blank" rel="noopener noreferrer">Credit Assignment with Resets in Language Model Reasoning (SRPO)</a><span class="ref-meta">Ankur Samanta et al. · 2026</span></div></li>
+      <li id="ref-18"><span class="ref-num">[18]</span><div><a href="https://arxiv.org/abs/2505.10978" target="_blank" rel="noopener noreferrer">Group-in-Group Policy Optimization for LLM Agent Training (GiGPO)</a><span class="ref-meta">Lang Feng et al. · 2025</span></div></li>
+      <li id="ref-19"><span class="ref-num">[19]</span><div><a href="https://arxiv.org/abs/2502.01456" target="_blank" rel="noopener noreferrer">Process Reinforcement through Implicit Rewards (PRIME)</a><span class="ref-meta">Ganqu Cui et al. · 2025</span></div></li>
+      <li id="ref-20"><span class="ref-num">[20]</span><div><a href="https://arxiv.org/abs/2408.11791" target="_blank" rel="noopener noreferrer">Critique-out-Loud Reward Models (CLoud)</a><span class="ref-meta">Zachary Ankner et al. · 2024</span></div></li>
+      <li id="ref-21"><span class="ref-num">[21]</span><div><a href="https://arxiv.org/abs/2504.02495" target="_blank" rel="noopener noreferrer">Inference-Time Scaling for Generalist Reward Modeling (DeepSeek-GRM / SPCT)</a><span class="ref-meta">Zijun Liu et al. · 2025</span></div></li>
+      <li id="ref-22"><span class="ref-num">[22]</span><div><a href="https://lilianweng.github.io/posts/2024-11-28-reward-hacking/" target="_blank" rel="noopener noreferrer">Reward Hacking in Reinforcement Learning</a><span class="ref-meta">Lilian Weng · Lil'Log, November 2024</span></div></li>
+      <li id="ref-23"><span class="ref-num">[23]</span><div><a href="https://arxiv.org/abs/2210.10760" target="_blank" rel="noopener noreferrer">Scaling Laws for Reward Model Overoptimization</a><span class="ref-meta">Leo Gao, John Schulman, Jacob Hilton · ICML 2023</span></div></li>
+      <li id="ref-24"><span class="ref-num">[24]</span><div><a href="https://arxiv.org/abs/2409.12122" target="_blank" rel="noopener noreferrer">Qwen2.5-Math Technical Report</a><span class="ref-meta">An Yang et al. · 2024</span></div></li>
+      <li id="ref-25"><span class="ref-num">[25]</span><div><a href="https://arxiv.org/abs/2601.05242" target="_blank" rel="noopener noreferrer">GDPO: Group Reward-Decoupled Normalization Policy Optimization for Multi-Reward RL</a><span class="ref-meta">Shih-Yang Liu et al. · 2026</span></div></li>
+      <li id="ref-26"><span class="ref-num">[26]</span><div><a href="https://arxiv.org/abs/2503.11926" target="_blank" rel="noopener noreferrer">Monitoring Reasoning Models for Misbehavior and the Risks of Promoting Obfuscation</a><span class="ref-meta">Bowen Baker et al. · 2025</span></div></li>
+      <li id="ref-27"><span class="ref-num">[27]</span><div><a href="https://arxiv.org/abs/2511.18397" target="_blank" rel="noopener noreferrer">Natural Emergent Misalignment from Reward Hacking in Production RL</a><span class="ref-meta">Monte MacDiarmid et al. · 2025</span></div></li>
+      <li id="ref-28"><span class="ref-num">[28]</span><div><a href="https://arxiv.org/abs/2501.13011" target="_blank" rel="noopener noreferrer">MONA: Myopic Optimization with Non-myopic Approval Can Mitigate Multi-step Reward Hacking</a><span class="ref-meta">Sebastian Farquhar et al. · 2025</span></div></li>
+      <li id="ref-29"><span class="ref-num">[29]</span><div><a href="https://arxiv.org/abs/2503.14476" target="_blank" rel="noopener noreferrer">DAPO: An Open-Source LLM Reinforcement Learning System at Scale</a><span class="ref-meta">Qiying Yu et al. · 2025</span></div></li>
+      <li id="ref-30"><span class="ref-num">[30]</span><div><a href="https://arxiv.org/abs/2507.18071" target="_blank" rel="noopener noreferrer">Group Sequence Policy Optimization (GSPO)</a><span class="ref-meta">Chujie Zheng et al. · 2025</span></div></li>
+      <li id="ref-31"><span class="ref-num">[31]</span><div><a href="https://arxiv.org/abs/2506.13585" target="_blank" rel="noopener noreferrer">MiniMax-M1: Scaling Test-Time Compute Efficiently with Lightning Attention (CISPO)</a><span class="ref-meta">MiniMax · 2025</span></div></li>
+      <li id="ref-32"><span class="ref-num">[32]</span><div><a href="https://arxiv.org/abs/2602.04879" target="_blank" rel="noopener noreferrer">Rethinking the Trust Region in LLM Reinforcement Learning (DPPO)</a><span class="ref-meta">Penghui Qi et al. · 2026</span></div></li>
+      <li id="ref-33"><span class="ref-num">[33]</span><div><a href="http://joschu.net/blog/kl-approx.html" target="_blank" rel="noopener noreferrer">Approximating KL Divergence</a><span class="ref-meta">John Schulman · 2020</span></div></li>
+      <li id="ref-34"><span class="ref-num">[34]</span><div><a href="https://arxiv.org/abs/2510.01555" target="_blank" rel="noopener noreferrer">Rethinking KL Regularization in RLHF: From Value Estimation to Gradient Optimization</a><span class="ref-meta">Kezhao Liu et al. · 2025</span></div></li>
+      <li id="ref-35"><span class="ref-num">[35]</span><div><a href="https://arxiv.org/abs/2512.02556" target="_blank" rel="noopener noreferrer">DeepSeek-V3.2 Technical Report</a><span class="ref-meta">DeepSeek-AI · 2025</span></div></li>
+      <li id="ref-36"><span class="ref-num">[36]</span><div><a href="https://arxiv.org/abs/2505.22617" target="_blank" rel="noopener noreferrer">The Entropy Mechanism of Reinforcement Learning for Reasoning Language Models (Clip-Cov / KL-Cov)</a><span class="ref-meta">Ganqu Cui et al. · 2025</span></div></li>
+      <li id="ref-37"><span class="ref-num">[37]</span><div><a href="https://arxiv.org/abs/2504.13837" target="_blank" rel="noopener noreferrer">Does Reinforcement Learning Really Incentivize Reasoning Capacity in LLMs Beyond the Base Model?</a><span class="ref-meta">Yang Yue et al. · 2025</span></div></li>
+      <li id="ref-38"><span class="ref-num">[38]</span><div><a href="https://arxiv.org/abs/2505.24864" target="_blank" rel="noopener noreferrer">ProRL: Prolonged Reinforcement Learning Expands Reasoning Boundaries in LLMs</a><span class="ref-meta">Mingjie Liu et al. · 2025</span></div></li>
+      <li id="ref-39"><span class="ref-num">[39]</span><div><a href="https://arxiv.org/abs/2506.14245" target="_blank" rel="noopener noreferrer">Reinforcement Learning with Verifiable Rewards Implicitly Incentivizes Correct Reasoning in Base LLMs (CoT-Pass@k)</a><span class="ref-meta">Xumeng Wen et al. · 2025</span></div></li>
+      <li id="ref-40"><span class="ref-num">[40]</span><div><a href="https://arxiv.org/abs/2506.01347" target="_blank" rel="noopener noreferrer">The Surprising Effectiveness of Negative Reinforcement in LLM Reasoning (W-REINFORCE)</a><span class="ref-meta">Xinyu Zhu et al. · 2025</span></div></li>
+      <li id="ref-41"><span class="ref-num">[41]</span><div><a href="https://arxiv.org/abs/2505.15201" target="_blank" rel="noopener noreferrer">Pass@k Policy Optimization: Solving Harder RL Problems (PKPO)</a><span class="ref-meta">Christian Walder, Deep Karkhanis · 2025</span></div></li>
+      <li id="ref-42"><span class="ref-num">[42]</span><div><a href="https://arxiv.org/abs/2509.02534" target="_blank" rel="noopener noreferrer">Jointly Reinforcing Diversity and Quality in Language Model Generations (DARLING)</a><span class="ref-meta">Tianjian Li et al. · 2025</span></div></li>
+      <li id="ref-43"><span class="ref-num">[43]</span><div><a href="https://arxiv.org/abs/2510.01180" target="_blank" rel="noopener noreferrer">BroRL: Scaling Reinforcement Learning via Broadened Exploration</a><span class="ref-meta">Jian Hu et al. · 2025</span></div></li>
+      <li id="ref-44"><span class="ref-num">[44]</span><div><a href="https://arxiv.org/abs/2506.11902" target="_blank" rel="noopener noreferrer">TreeRL: LLM Reinforcement Learning with On-Policy Tree Search</a><span class="ref-meta">Zhenyu Hou et al. · 2025</span></div></li>
+      <li id="ref-45"><span class="ref-num">[45]</span><div><a href="https://arxiv.org/abs/2504.14945" target="_blank" rel="noopener noreferrer">Learning to Reason under Off-Policy Guidance (LUFFY)</a><span class="ref-meta">Jianhao Yan et al. · 2025</span></div></li>
+      <li id="ref-46"><span class="ref-num">[46]</span><div><a href="https://arxiv.org/abs/2506.13923" target="_blank" rel="noopener noreferrer">Adaptive Guidance Accelerates Reinforcement Learning of Reasoning Models (Guide-GRPO)</a><span class="ref-meta">Vaskar Nath et al. · 2025</span></div></li>
+      <li id="ref-47"><span class="ref-num">[47]</span><div><a href="https://arxiv.org/abs/2608.00220" target="_blank" rel="noopener noreferrer">Verifier-Induced Support Reshaping in On-Policy Optimization</a><span class="ref-meta">Shaohang Wei et al. · 2026</span></div></li>
+      <li id="ref-48"><span class="ref-num">[48]</span><div><a href="https://aclanthology.org/2026.acl-long.1878/" target="_blank" rel="noopener noreferrer">Scaling Reasoning, Losing Control: Evaluating Instruction Following in Large Reasoning Models (MathIF)</a><span class="ref-meta">Tingchen Fu et al. · ACL 2026</span></div></li>
+      <li id="ref-49"><span class="ref-num">[49]</span><div><a href="https://aclanthology.org/2026.findings-acl.1456/" target="_blank" rel="noopener noreferrer">ReasonIF: Large Reasoning Models Fail to Follow Instructions During Reasoning</a><span class="ref-meta">Yongchan Kwon et al. · Findings of ACL 2026</span></div></li>
+    </ol>
+  </section>
+
+  <!-- BibTeX -->
+  <section class="editorial-section" id="bibtex">
+    <h2>BibTeX</h2>
+    <div class="bibtex-wrap">
+      <button type="button" class="copy-bib-btn">Copy BibTeX</button>
+<pre>@misc{wei2026agenticrlcore,
+  title  = {Algorithmic Core of Agentic RL: Credit Assignment, Sandbox Reward Hacking, and Exploration},
+  author = {Shaohang Wei},
+  year   = {2026},
+  url    = {https://sylvain-wei.github.io/blog/agentic-rl-core/}
+}</pre>
+    </div>
+  </section>
+
+  <footer class="page-footer">
+    <span><a href="../on-policy-optimization/">← Survey Hub</a></span>
+    <span><a href="../agentic-capabilities/">Next: Part II (Agentic Capabilities) →</a></span>
+  </footer>
+
+</main>
+
+<div class="lightbox-backdrop" id="figure-lightbox" role="dialog" aria-modal="true" aria-label="Enlarged diagram">
+  <div class="lightbox-panel">
+    <button type="button" class="lightbox-close" id="lightbox-close">Close [Esc]</button>
+    <div id="lightbox-body" style="margin-top: 28px;"></div>
+  </div>
+</div>
+
+</body>
+</html>

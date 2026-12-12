@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>On-Policy Post-Training for Reasoning and Agentic LLMs: Experience, Supervision, and Optimization · Shaohang Wei</title>
+  <meta name="description" content="A unified, mechanism-first survey of on-policy post-training for reasoning and agentic LLMs organized around Experience, Supervision, and Optimization.">
+  <meta name="author" content="Shaohang Wei">
+  <link rel="canonical" href="https://sylvain-wei.github.io/blog/on-policy-optimization/">
+
+  <!-- Editorial serif + technical monospace pairing (inspired by sophielwang.com/cues) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+
+  <!-- KaTeX for crisp inline & display math -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}]});"></script>
+
+  <link rel="stylesheet" href="../assets/editorial.css">
+  <script defer src="../assets/editorial.js"></script>
+</head>
+<body>
+
+<main class="page-shell">
+
+  <!-- Top breadcrumb matching sylvain-wei.github.io/blog -->
+  <nav class="top-breadcrumb" aria-label="Breadcrumb">
+    <div>
+      <a href="https://sylvain-wei.github.io/">Shaohang Wei</a>
+      &nbsp;/&nbsp;
+      <a href="https://sylvain-wei.github.io/blog/">Blog</a>
+      &nbsp;/&nbsp;
+      <span>on-policy-optimization</span>
+    </div>
+    <span class="series-pill">Survey Hub · English Edition</span>
+  </nav>
+
+  <!-- Editorial Header -->
+  <header class="article-header">
+    <div>
+      <h1 class="article-title">On-Policy Post-Training for Reasoning and Agentic LLMs:<br>Experience, Supervision, and Optimization</h1>
+      <div class="article-authors">
+        <a href="https://sylvain-wei.github.io/">Shaohang Wei</a>
+      </div>
+      <div class="article-meta">
+        <span>Peking University</span>
+        <span>·</span>
+        <a href="mailto:shaohang@stu.pku.edu.cn">shaohang@stu.pku.edu.cn</a>
+        <span>·</span>
+        <time datetime="2026-12-13">December 2026</time>
+        <span>·</span>
+        <span>Estimated reading time: 18 min (Hub)</span>
+      </div>
+    </div>
+
+    <!-- Navigation Strip: Left-bordered Contents + Right mini preview cards -->
+    <div class="editorial-nav-strip">
+      <nav class="toc-block" aria-label="Table of contents">
+        <p class="toc-title">Contents</p>
+        <ol class="toc-list">
+          <li><a href="#why-on-policy">1. Why Post-Training Moved On-Policy</a></li>
+          <li><a href="#unified-objective">2. One Objective, Two Signals, Three Regimes</a></li>
+          <li><a href="#interactive-explorer">3. Exploring the Zero-Pass-Rate Bottleneck</a></li>
+          <li><a href="#agentic-leap">4. From Single-Turn MDPs to Agentic POMDPs</a></li>
+          <li><a href="#series-roadmap">5. Deep-Dive Series &amp; Preprint Roadmap</a></li>
+          <li><a href="#open-questions">6. Open Structural Questions</a></li>
+        </ol>
+      </nav>
+
+      <div class="resource-cards">
+        <a class="resource-card" href="../assets/on-policy-post-training-survey.pdf" target="_blank" rel="noopener noreferrer">
+          <span class="resource-card-label">[Preprint PDF]</span>
+          <div class="resource-thumb-paper" aria-hidden="true">
+            <svg viewBox="0 0 60 78" width="100%" height="100%">
+              <rect x="6" y="4" width="48" height="3.5" fill="#111"/>
+              <rect x="12" y="10" width="36" height="2" fill="#6b7280"/>
+              <rect x="6" y="17" width="48" height="1" fill="#d0ccc8"/>
+              <rect x="8" y="21" width="44" height="11" fill="#f7f6f4" stroke="#d0ccc8" stroke-width="0.6"/>
+              <rect x="6" y="36" width="22" height="14" fill="#fef3c7" stroke="#e69100" stroke-width="0.7"/>
+              <rect x="32" y="36" width="22" height="14" fill="#dbeafe" stroke="#2563eb" stroke-width="0.7"/>
+              <rect x="6" y="54" width="48" height="2" fill="#9ca3af"/>
+              <rect x="6" y="59" width="44" height="2" fill="#9ca3af"/>
+              <rect x="6" y="64" width="38" height="2" fill="#9ca3af"/>
+              <rect x="6" y="69" width="46" height="2" fill="#9ca3af"/>
+            </svg>
+          </div>
+        </a>
+
+        <a class="resource-card" href="https://github.com/sylvain-wei" target="_blank" rel="noopener noreferrer">
+          <span class="resource-card-label">[GitHub]</span>
+          <div class="resource-thumb" aria-hidden="true">
+            <svg viewBox="0 0 82 60" width="100%" height="100%">
+              <text x="4" y="13" font-family="IBM Plex Mono, monospace" font-size="7" fill="#111" font-weight="600">sylvain-wei/</text>
+              <text x="4" y="23" font-family="IBM Plex Mono, monospace" font-size="6.5" fill="#0d9488">on-policy-survey</text>
+              <line x1="4" y1="30" x2="78" y2="30" stroke="#e6e3df" stroke-width="1"/>
+              <rect x="4" y="36" width="20" height="7" fill="#fef3c7" stroke="#e69100" stroke-width="0.7"/>
+              <rect x="28" y="36" width="22" height="7" fill="#dbeafe" stroke="#2563eb" stroke-width="0.7"/>
+              <rect x="54" y="36" width="24" height="7" fill="#d1fae5" stroke="#059669" stroke-width="0.7"/>
+              <rect x="4" y="48" width="74" height="3" fill="#0d9488" opacity="0.35"/>
+            </svg>
+          </div>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Figure 1: Signature Illustration (synced 1:1 with Preprint Figure 1) -->
+  <figure class="wide-figure">
+    <div class="figure-canvas-box zoomable-trigger" title="Click to enlarge figure" style="background:#fff; padding: 14px 18px;">
+      <img src="../assets/figure1-ascent.png" alt="An expert's map (offline imitation) folding into the learner's own climb (on-policy post-training) with outcome-based RL at the summit, on-policy distillation signposts at each step, and online self-training retracing successful routes." style="width:100%; height:auto; display:block;">
+    </div>
+    <figcaption class="figure-caption">
+      <strong>Fig. 1.</strong> On-policy methods apply different forms of supervision to the learner's own trajectories. Click to enlarge.
+    </figcaption>
+  </figure>
+
+  <!-- Color-coded TL;DR Lead (mirroring sophielwang.com/cues exact highlight rhythm) -->
+  <p class="tldr-lead">
+    <strong>Tl;dr:</strong>
+    <span class="hl-amber">Reward-driven RL offers unbiased exploration without a teacher ceiling</span>, while
+    <span class="hl-blue">on-policy distillation supplies dense token-level credit even when rollouts fail</span>.
+    As LLMs move from single-turn math into multi-turn interactive sandboxes,
+    <span class="hl-coral">exposure bias, asynchronous off-policy drift, and zero-pass-rate cliffs</span>
+    turn these two literatures into two halves of a single optimization problem.
+  </p>
+
+  <div class="editorial-note">
+    <span class="editorial-note-label">About this series &amp; scope</span>
+    This site is the interactive, web-native companion to our comprehensive English preprint survey on <strong>On-Policy Post-Training for Reasoning and Agentic LLMs</strong>. Following Lilian Weng's philosophy of paying down <em>research debt</em>, we unify incompatible paper notations into one shared framework, focus on mechanisms and failure modes rather than paper-by-paper summaries, and publish four focused deep-dive chapters alongside the full PDF. Purely offline alignment (static DPO variants) and pre-training recipes sit outside our core focus except where they set the initial support for on-policy learning.
+  </div>
+
+  <!-- Section 1 -->
+  <section class="editorial-section" id="why-on-policy">
+    <h2><a class="heading-hash" href="#why-on-policy">#</a> Why Post-Training Moved On-Policy</h2>
+
+    <p>
+      Complex reasoning and autonomous software engineering share an asymmetric geometry: verifying whether a final outcome works is often cheap, while labeling every intermediate thought or shell command is prohibitively expensive. A symbolic grader can check a competition math proof in milliseconds <a class="cite-link" href="#ref-1">[1]</a>; a Docker container can execute unit tests against a code patch <a class="cite-link" href="#ref-2">[2]</a>; a browser sandbox can verify whether a form was submitted <a class="cite-link" href="#ref-3">[3]</a>. Yet between the prompt and that terminal verdict lie thousands of tokens of branching deliberation, failed hypotheses, and mid-course corrections.
+    </p>
+
+    <p>
+      Early post-training pipelines tackled this with offline imitation—fine-tuning models on static human or teacher demonstrations. Once horizons stretch across multi-step chains of thought or interactive tool loops, however, training off-policy hits two structural walls:
+    </p>
+
+    <ul>
+      <li><strong>Compounding exposure bias.</strong> As DAgger proved for sequential decision-making <a class="cite-link" href="#ref-4">[4]</a>, a policy trained solely on expert states never practices recovering from its own errors. One stray token or malformed tool call pushes the trajectory off the expert manifold, causing errors to compound as $O(T^2)$ instead of $O(T)$.</li>
+      <li><strong>Catastrophic forgetting of base priors.</strong> Controlled evaluations <a class="cite-link" href="#ref-5">[5]</a><a class="cite-link" href="#ref-6">[6]</a> show that forgetting scales with the KL shift away from the initial model on new-task prompts. <span class="key-finding">On-policy updates predominantly reweight trajectories the model already assigns non-trivial mass to, finding high-reward solutions closer to the base distribution than offline SFT matched for accuracy.</span></li>
+    </ul>
+
+    <p>
+      Rather than discarding offline data entirely, frontier recipes—such as DeepSeek-R1 <a class="cite-link" href="#ref-1">[1]</a>, Qwen3 <a class="cite-link" href="#ref-7">[7]</a>, and Kimi K2 <a class="cite-link" href="#ref-3">[3]</a>—assign distinct functional roles across stages: brief <strong>off-policy SFT</strong> expands initial support so valid formats and tool calls are reachable, <strong>on-policy RL</strong> reshapes and extends interactive reasoning against real verifiers, and <strong>on-policy distillation</strong> consolidates specialist checkpoints back into generalist or lightweight models without eroding prior skills.
+    </p>
+  </section>
+
+  <!-- Section 2 -->
+  <section class="editorial-section" id="unified-objective">
+    <h2><a class="heading-hash" href="#unified-objective">#</a> One Objective, Two Signals, Three Regimes</h2>
+
+    <p>
+      To compare algorithms across RL, distillation, and self-training without drowning in paper-specific notation, we start from a single unified gradient template. Let $s_t$ denote the decision state at step $t$ (prompt, generated prefix, and any external tool observations) and $a_t \sim \pi_\theta(\cdot \mid s_t)$ the chosen action token. Every on-policy post-training method updates parameters along the same log-likelihood gradient weighted by a stop-gradient per-token signal $\psi_t$:
+    </p>
+
+    <div class="math-block">
+      $$g(\theta) = \mathbb{E}_{x \sim \mathcal{D},\; \tau \sim \pi_\theta}\!\left[\sum_{t=0}^{T-1} \psi_t \, \nabla_\theta \log \pi_\theta(a_t \mid s_t)\right]$$
+    </div>
+
+    <p>
+      Look at how cleanly the three major post-training families drop out once you specify $\psi_t$:
+    </p>
+
+    <div class="editorial-table-wrap">
+      <table class="editorial-table">
+        <thead>
+          <tr>
+            <th>Regime</th>
+            <th>Per-Token Weight $\psi_t$</th>
+            <th>Signal at $p_\theta(x)=0$</th>
+            <th>Primary Failure Mode</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="token-chip amber">Reward RL</span></td>
+            <td>$\widehat{A}(s_t, a_t)$ (advantage)</td>
+            <td>None — gradient vanishes</td>
+            <td>Sparse credit assignment; sandbox reward hacking; entropy collapse</td>
+          </tr>
+          <tr>
+            <td><span class="token-chip blue">On-Policy Distillation</span></td>
+            <td>$\log \pi_T(a_t \mid s_t, c) - \log \pi_\theta(a_t \mid s_t)$</td>
+            <td>Dense $O(T)$ per-token direction</td>
+            <td>Off-manifold deep prefix drift; teacher ceiling; privileged context leakage</td>
+          </tr>
+          <tr>
+            <td><span class="token-chip">Online SFT / RFT</span></td>
+            <td>$\mathbf{1}[R(\tau)=1]$ (positive only)</td>
+            <td>None — empty filter set</td>
+            <td>Implicit easy-prompt bias ($\propto p_\theta$); rapid diversity collapse</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>
+      Notice an algebraic bridge that is easy to miss when reading the two literatures separately: in reverse-KL on-policy distillation <a class="cite-link" href="#ref-8">[8]</a><a class="cite-link" href="#ref-9">[9]</a>, inserting any arbitrary reference policy $\pi_{\mathrm{ref}}$ splits the teacher log-ratio identically into $\log(\pi_T / \pi_{\mathrm{ref}}) - \log(\pi_\theta / \pi_{\mathrm{ref}})$—a dense per-token implicit reward paired with an equal-weight KL anchor <a class="cite-link" href="#ref-10">[10]</a>. Distillation is therefore not an alien paradigm from RL; it is RL whose sparse terminal verifier has been replaced by a dense, step-wise information gap.
+    </p>
+  </section>
+
+  <!-- Section 3: LIVE Interactive Explorer (sophielwang.com/cues style!) -->
+  <section class="editorial-section" id="interactive-explorer">
+    <h2><a class="heading-hash" href="#interactive-explorer">#</a> Exploring the Zero-Pass-Rate Bottleneck</h2>
+
+    <p>
+      Why can't pure outcome-verified RL solve every problem on its own? For any binary terminal verifier with single-rollout pass rate $p_\theta(x)$ and sequence score function $g_\theta(\tau) = \sum_t \nabla_\theta \log \pi_\theta(a_t \mid s_t)$, Cauchy–Schwarz immediately bounds the expected direct gradient norm for prompt $x$ regardless of what state baseline you subtract:
+    </p>
+
+    <div class="math-block">
+      $$\bigl\|\nabla_\theta p_\theta(x)\bigr\| \;\le\; \sqrt{p_\theta(x)\bigl(1 - p_\theta(x)\bigr)} \cdot \bigl(\mathbb{E}_{\tau \sim \pi_\theta}\|g_\theta(\tau)\|^2\bigr)^{1/2}$$
+    </div>
+
+    <p>
+      In plain terms, <span class="key-finding">whenever a prompt sits outside the model's current sampling support ($p_\theta(x) \to 0$), pure outcome RL receives zero direct gradient</span>—and under finite group sampling, all-wrong groups yield zero relative advantage identically. You can explore how each supervision regime responds across easy, frontier, and zero-pass-rate prompts below.
+    </p>
+
+    <figure class="wide-figure" id="signal-explorer">
+      <div class="figure-canvas-box framed">
+        <div class="fig-topbar">
+          <span class="fig-title-sm">Interactive Mechanism Explorer · On-Policy Supervision Regimes</span>
+          <div class="fig-tabs" role="group" aria-label="Supervision mode">
+            <button type="button" class="fig-tab" data-mode="rlvr" aria-pressed="true">RLVR / GRPO</button>
+            <button type="button" class="fig-tab" data-mode="opd" aria-pressed="false">On-Policy Distillation</button>
+            <button type="button" class="fig-tab" data-mode="rft" aria-pressed="false">Online SFT (RFT)</button>
+            <button type="button" class="fig-tab" data-mode="hybrid" aria-pressed="false">Hybrid (RL + OPD)</button>
+          </div>
+        </div>
+
+        <div class="explorer-grid">
+          <!-- Col 1: Live Dotted-Grid Curve Plot -->
+          <div>
+            <div class="explorer-col-label">Effective Signal vs. Pass Rate</div>
+            <svg id="signal-curve-svg" viewBox="0 0 280 175" width="100%" height="auto">
+              <defs>
+                <pattern id="dotPattern" width="6" height="6" patternUnits="userSpaceOnUse">
+                  <circle cx="1.5" cy="1.5" r="0.65" fill="#d6d3d1"/>
+                </pattern>
+              </defs>
+            </svg>
+          </div>
+
+          <!-- Col 2: Live Cubic Bézier Branching Flow -->
+          <div>
+            <div class="explorer-col-label">Supervision Routing Flow</div>
+            <svg id="signal-flow-svg" viewBox="0 0 345 175" width="100%" height="auto"></svg>
+          </div>
+
+          <!-- Col 3: Crisp 1px Rollout Trace Inspector -->
+          <div>
+            <div class="explorer-col-label">Rollout Token Weights</div>
+            <div class="trace-card">
+              <div class="trace-card-head ok" id="trace-head"></div>
+              <div class="trace-card-body" id="trace-body"></div>
+              <div class="trace-card-foot" id="trace-foot"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="fig-controls-row">
+          <div class="fig-stepper">
+            <button type="button" id="scen-prev" aria-label="Previous scenario">&lt;</button>
+            <span id="scenario-label">Scenario 2 of 3: Frontier Learnability Peak (p = 0.35)</span>
+            <button type="button" id="scen-next" aria-label="Next scenario">&gt;</button>
+          </div>
+          <label class="fig-slider-wrap">
+            <span>Pass rate $p_\theta(x)$ = <strong id="pass-rate-value">0.35</strong></span>
+            <input type="range" id="pass-rate-slider" min="0" max="100" value="35">
+          </label>
+        </div>
+
+        <div style="margin-top:10px;font-family:var(--font-mono);font-size:11.5px;color:var(--fg-muted);" id="mode-formula-note"></div>
+      </div>
+      <figcaption class="figure-caption">
+        <strong>Fig. 2.</strong> Toggle between post-training regimes or drag the pass-rate slider to inspect how reward-based gradients vanish at $p_\theta \to 0$, whereas dense teacher log-ratios stay active at the cost of potential teacher drift.
+      </figcaption>
+    </figure>
+  </section>
+
+  <!-- Section 4 -->
+  <section class="editorial-section" id="agentic-leap">
+    <h2><a class="heading-hash" href="#agentic-leap">#</a> From Single-Turn MDPs to Agentic POMDPs</h2>
+
+    <p>
+      In single-turn math reasoning, state transitions are deterministic: appending token $a_t$ to prefix $s_t$ yields $s_{t+1} = (s_t, a_t)$. Once the policy steps into a real coding container, browser, or multi-agent workspace, three textbook assumptions quietly break:
+    </p>
+
+    <ul>
+      <li><strong>Partial observability and stochastic dynamics.</strong> The model sees only truncated observations $o_t$ (shell stdout, cropped screenshots, search snippets) rather than the full environment state $s_t$, and non-policy observation tokens must be strictly masked out of the policy gradient.</li>
+      <li><strong>Harness coupling.</strong> Context truncation, tool schemas, and working-memory folding sit inside an outer <em>harness</em> <a class="cite-link" href="#ref-11">[11]</a>. A policy trained under one context-retention rule can degrade sharply when deployed under another.</li>
+      <li><strong>Asynchronous off-policy drift.</strong> Long-tailed multi-turn rollouts force training stacks to decouple inference clusters from learners, splitting the true importance ratio into three factors: $\frac{\pi_\theta}{\mu} = \frac{\pi_\theta}{\pi_k} \cdot \frac{\pi_k}{\pi_{k-d}} \cdot \frac{\pi_{k-d}}{\mu_{k-d}}$ (current update $\times$ version staleness $\times$ engine/MoE routing mismatch).</li>
+    </ul>
+
+    <p>
+      Unpacking each of these failure modes—and how modern algorithms, synthetic environments, and on-policy distillation recipes repair them—is the focus of the four deep-dive chapters below.
+    </p>
+  </section>
+
+  <!-- Section 5: Series Roadmap linking /blog/<slug>/ -->
+  <section class="editorial-section" id="series-roadmap">
+    <h2><a class="heading-hash" href="#series-roadmap">#</a> Deep-Dive Series &amp; Preprint Roadmap</h2>
+
+    <p>
+      To keep each web essay inside a focused 25–35 minute read while preserving the full depth of the arXiv monograph, we organize the survey into four self-contained chapters hosted under <code>sylvain-wei.github.io/blog/</code>:
+    </p>
+
+    <div class="series-grid">
+      <a class="series-card" href="../agentic-rl-core/">
+        <span class="series-card-kicker">Part I · Algorithms &amp; Rewards</span>
+        <span class="series-card-title">Agentic POMDPs, Multi-Turn Credit Assignment &amp; Reward Hacking</span>
+        <span class="series-card-desc">Contextual POMDP formalism, PPO/GRPO/DAPO/GSPO unification, turn-level credit assignment, sandbox tampering, and the Pass@k sharpening debate.</span>
+        <span class="series-card-slug">/blog/agentic-rl-core/</span>
+      </a>
+
+      <a class="series-card" href="../agentic-capabilities/">
+        <span class="series-card-kicker">Part II · Agentic Capabilities</span>
+        <span class="series-card-title">Tools, Planning, Memory, Harnesses, Multimodal &amp; Multi-Agent RL</span>
+        <span class="series-card-desc">Tool-integrated reasoning, deep research agents, internalized reflection, context folding &amp; harness co-optimization, GUI/VLA agents, and MARL.</span>
+        <span class="series-card-slug">/blog/agentic-capabilities/</span>
+      </a>
+
+      <a class="series-card" href="../async-rl-systems/">
+        <span class="series-card-kicker">Part III · Environments &amp; Systems</span>
+        <span class="series-card-title">Synthetic Gyms, Dynamic Curricula &amp; Asynchronous Off-Policy Correction</span>
+        <span class="series-card-desc">Learnability scheduling, multi-agent environment synthesis, Score Centering, MoE routing replay (R3), sequence trust regions, and RL infra stacks.</span>
+        <span class="series-card-slug">/blog/async-rl-systems/</span>
+      </a>
+
+      <a class="series-card" href="../on-policy-distillation/">
+        <span class="series-card-kicker">Part IV · Dense Supervision</span>
+        <span class="series-card-title">On-Policy Distillation, Generalized Teachers &amp; RL Synergy</span>
+        <span class="series-card-desc">Forward vs. reverse KL on student prefixes, multi-turn teacher drift remedies, multi-expert consolidation, privileged self-teachers, negative controls, and hybrid RL–OPD.</span>
+        <span class="series-card-slug">/blog/on-policy-distillation/</span>
+      </a>
+    </div>
+  </section>
+
+  <!-- Section 6: Open Questions -->
+  <section class="editorial-section" id="open-questions">
+    <h2><a class="heading-hash" href="#open-questions">#</a> Open Structural Questions</h2>
+
+    <p>
+      Stepping back from individual algorithms, five unresolved tensions define the frontier of on-policy post-training:
+    </p>
+
+    <ol>
+      <li><strong>Long-horizon credit assignment without reward hacking.</strong> Can multi-turn agents localize subtle early errors across dozens of tool calls without creating learned process judges that the policy immediately exploits?</li>
+      <li><strong>Crossing the zero-pass-rate barrier without privileged leakage.</strong> How can self-teachers or synthetic curricula unlock unsolvable prompts without imprinting test-time-unavailable shortcuts onto the student?</li>
+      <li><strong>Forward learnability during multi-capability consolidation.</strong> Merging specialist checkpoints preserves backward benchmark scores, yet as <a class="cite-link" href="#ref-12">[12]</a> show for bidirectional Math-RLVR and IF-RLVR, optimizing one verifier reshapes early-token initiation support in ways that can shrink reachable sampling coverage for <em>future</em> heterogeneous tasks.</li>
+      <li><strong>Joint co-optimization of harnesses, memory, and weights.</strong> Where does the boundary lie between external software scaffolding and internalized policy weights as models scale?</li>
+      <li><strong>Scalable verification beyond closed STEM and code sandboxes.</strong> Extending verifiable on-policy loops to open-ended research, engineering maintainability, and subjective judgment remains the deepest bottleneck to recursive self-improvement.</li>
+    </ol>
+
+    <blockquote class="editorial-quote">
+      The best way to learn a fast-moving field is to pay down its research debt—unifying its symbols, surfacing where methods break, and standing behind every single equation.
+      <footer>— Adapted from Lilian Weng's <em>Catch Up with the Field by Writing a High-Quality ML Blog</em> (ICLR 2021)</footer>
+    </blockquote>
+  </section>
+
+  <!-- References (matching sophielwang.com/cues exact two-line format) -->
+  <section class="editorial-section" id="references">
+    <h2>References</h2>
+    <ol class="references-list">
+      <li id="ref-1">
+        <span class="ref-num">[1]</span>
+        <div>
+          <a href="https://arxiv.org/abs/2501.12948" target="_blank" rel="noopener noreferrer">DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning</a>
+          <span class="ref-meta">DeepSeek-AI · 2025</span>
+        </div>
+      </li>
+      <li id="ref-2">
+        <span class="ref-num">[2]</span>
+        <div>
+          <a href="https://arxiv.org/abs/2405.15793" target="_blank" rel="noopener noreferrer">SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering</a>
+          <span class="ref-meta">John Yang et al. · NeurIPS 2024</span>
+        </div>
+      </li>
+      <li id="ref-3">
+        <span class="ref-num">[3]</span>
+        <div>
+          <a href="https://arxiv.org/abs/2507.20534" target="_blank" rel="noopener noreferrer">Kimi K2: Open Agentic Intelligence</a>
+          <span class="ref-meta">Kimi Team · 2025</span>
+        </div>
+      </li>
+      <li id="ref-4">
+        <span class="ref-num">[4]</span>
+        <div>
+          <a href="https://arxiv.org/abs/1011.0686" target="_blank" rel="noopener noreferrer">A Reduction of Imitation Learning and Structured Prediction to No-Regret Online Learning (DAgger)</a>
+          <span class="ref-meta">Stéphane Ross, Geoffrey J. Gordon, J. Andrew Bagnell · AISTATS 2011</span>
+        </div>
+      </li>
+      <li id="ref-5">
+        <span class="ref-num">[5]</span>
+        <div>
+          <a href="https://arxiv.org/abs/2509.04259" target="_blank" rel="noopener noreferrer">RL's Razor: Why Online Reinforcement Learning Forgets Less</a>
+          <span class="ref-meta">Idan Shenfeld et al. · 2025</span>
+        </div>
+      </li>
+      <li id="ref-6">
+        <span class="ref-num">[6]</span>
+        <div>
+          <a href="https://arxiv.org/abs/2510.15103" target="_blank" rel="noopener noreferrer">Retaining by Doing: The Role of On-Policy Data in Mitigating Forgetting</a>
+          <span class="ref-meta">Howard Chen et al. · 2025</span>
+        </div>
+      </li>
+      <li id="ref-7">
+        <span class="ref-num">[7]</span>
+        <div>
+          <a href="https://arxiv.org/abs/2505.09388" target="_blank" rel="noopener noreferrer">Qwen3 Technical Report</a>
+          <span class="ref-meta">Qwen Team · 2025</span>
+        </div>
+      </li>
+      <li id="ref-8">
+        <span class="ref-num">[8]</span>
+        <div>
+          <a href="https://arxiv.org/abs/2306.08543" target="_blank" rel="noopener noreferrer">MiniLLM: Knowledge Distillation of Large Language Models</a>
+          <span class="ref-meta">Yuxian Gu et al. · ICLR 2024</span>
+        </div>
+      </li>
+      <li id="ref-9">
+        <span class="ref-num">[9]</span>
+        <div>
+          <a href="https://thinkingmachines.ai/blog/on-policy-distillation/" target="_blank" rel="noopener noreferrer">On-Policy Distillation</a>
+          <span class="ref-meta">Kevin Lu &amp; Thinking Machines Lab · 2025</span>
+        </div>
+      </li>
+      <li id="ref-10">
+        <span class="ref-num">[10]</span>
+        <div>
+          <a href="https://arxiv.org/abs/2602.12125" target="_blank" rel="noopener noreferrer">Generalized On-Policy Distillation (G-OPD)</a>
+          <span class="ref-meta">Yang et al. · 2026</span>
+        </div>
+      </li>
+      <li id="ref-11">
+        <span class="ref-num">[11]</span>
+        <div>
+          <a href="https://lilianweng.github.io/posts/2026-07-04-harness/" target="_blank" rel="noopener noreferrer">Harness Engineering for Self-Improvement</a>
+          <span class="ref-meta">Lilian Weng · Lil'Log, July 2026</span>
+        </div>
+      </li>
+      <li id="ref-12">
+        <span class="ref-num">[12]</span>
+        <div>
+          <a href="https://arxiv.org/abs/2608.00220" target="_blank" rel="noopener noreferrer">Verifier-Induced Support Reshaping in On-Policy Optimization</a>
+          <span class="ref-meta">Shaohang Wei et al. · 2026</span>
+        </div>
+      </li>
+      <li id="ref-13">
+        <span class="ref-num">[13]</span>
+        <div>
+          <a href="https://arxiv.org/abs/2609.36838" target="_blank" rel="noopener noreferrer">On-Policy Visual Evidence Distillation (ReVuE)</a>
+          <span class="ref-meta">Shaohang Wei et al. · 2026</span>
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  <!-- BibTeX Block -->
+  <section class="editorial-section" id="bibtex">
+    <h2>BibTeX</h2>
+    <div class="bibtex-wrap">
+      <button type="button" class="copy-bib-btn">Copy BibTeX</button>
+<pre>@misc{wei2026onpolicysurvey,
+  title  = {On-Policy Post-Training for Reasoning and Agentic LLMs: Experience, Supervision, and Optimization},
+  author = {Shaohang Wei},
+  year   = {2026},
+  url    = {https://sylvain-wei.github.io/blog/on-policy-optimization/}
+}</pre>
+    </div>
+  </section>
+
+  <footer class="page-footer">
+    <span>© 2026 Shaohang Wei · Peking University · <a href="mailto:shaohang@stu.pku.edu.cn">shaohang@stu.pku.edu.cn</a></span>
+    <span><a href="https://sylvain-wei.github.io/blog/">← Back to all blog posts</a></span>
+  </footer>
+
+</main>
+
+<!-- Click-to-zoom lightbox -->
+<div class="lightbox-backdrop" id="figure-lightbox" role="dialog" aria-modal="true" aria-label="Enlarged diagram">
+  <div class="lightbox-panel">
+    <button type="button" class="lightbox-close" id="lightbox-close">Close [Esc]</button>
+    <div id="lightbox-body" style="margin-top: 28px;"></div>
+  </div>
+</div>
+
+</body>
+</html>

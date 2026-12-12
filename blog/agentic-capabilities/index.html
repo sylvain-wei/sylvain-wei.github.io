@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agentic RL Capabilities: Tools, Memory, Harnesses, Multimodal &amp; MARL · Shaohang Wei</title>
+  <meta name="description" content="How reinforcement learning moves tool use, self-correction, working memory, visual active perception, GUI control, and multi-agent coordination inside the optimization loop.">
+  <meta name="author" content="Shaohang Wei">
+  <link rel="canonical" href="https://sylvain-wei.github.io/blog/agentic-capabilities/">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}]});"></script>
+
+  <link rel="stylesheet" href="../assets/editorial.css">
+  <script defer src="../assets/editorial.js"></script>
+  <script defer src="../assets/agentic-capabilities.js"></script>
+</head>
+<body>
+
+<main class="page-shell">
+
+  <nav class="top-breadcrumb" aria-label="Breadcrumb">
+    <div>
+      <a href="https://sylvain-wei.github.io/">Shaohang Wei</a>
+      &nbsp;/&nbsp;
+      <a href="https://sylvain-wei.github.io/blog/">Blog</a>
+      &nbsp;/&nbsp;
+      <a href="../on-policy-optimization/">on-policy-optimization</a>
+      &nbsp;/&nbsp;
+      <span>agentic-capabilities</span>
+    </div>
+    <span class="series-pill">Part II of IV · English Edition</span>
+  </nav>
+
+  <header class="article-header">
+    <div>
+      <h1 class="article-title">Agentic RL Capabilities Inside Interactive Loops:<br>Tools, Self-Correction, Memory, Perception, and MARL</h1>
+      <div class="article-authors">
+        <a href="https://sylvain-wei.github.io/">Shaohang Wei</a>
+      </div>
+      <div class="article-meta">
+        <span>Peking University · Corresponds to Preprint Sections 2 &amp; 4</span>
+        <span>·</span>
+        <time datetime="2026-12-13">December 2026</time>
+        <span>·</span>
+        <span>Estimated reading time: 26 min</span>
+      </div>
+    </div>
+
+    <div class="editorial-nav-strip">
+      <nav class="toc-block" aria-label="Table of contents">
+        <p class="toc-title">Contents</p>
+        <ol class="toc-list">
+          <li><a href="#pomdp-shift">1. From Reasoning MDPs to Contextual POMDPs</a></li>
+          <li><a href="#tool-search-tir">2. Tool-Integrated Reasoning &amp; Deep-Research Agents</a></li>
+          <li><a href="#planning-correction">3. Planning &amp; Internalized Self-Correction</a></li>
+          <li><a href="#memory-harness">4. Memory, Context Folding &amp; the Harness Ladder</a></li>
+          <li><a href="#multimodal-gui-vla">5. Active Visual Perception, GUI Control &amp; VLA RL</a></li>
+          <li><a href="#multi-agent-rl">6. Multi-Agent RL (MARL) for LLM Systems</a></li>
+        </ol>
+      </nav>
+
+      <div class="resource-cards">
+        <a class="resource-card" href="../assets/on-policy-post-training-survey.pdf" target="_blank" rel="noopener noreferrer">
+          <span class="resource-card-label">[Preprint PDF]</span>
+          <div class="resource-thumb-paper" aria-hidden="true">
+            <svg viewBox="0 0 60 78" width="100%" height="100%">
+              <rect x="6" y="4" width="48" height="3.5" fill="#111"/>
+              <rect x="12" y="10" width="36" height="2" fill="#6b7280"/>
+              <rect x="6" y="17" width="48" height="1" fill="#d0ccc8"/>
+              <rect x="6" y="22" width="22" height="15" fill="#fef3c7" stroke="#e69100" stroke-width="0.7"/>
+              <rect x="32" y="22" width="22" height="15" fill="#ede9fe" stroke="#7c3aed" stroke-width="0.7"/>
+              <rect x="6" y="41" width="22" height="15" fill="#dbeafe" stroke="#2563eb" stroke-width="0.7"/>
+              <rect x="32" y="41" width="22" height="15" fill="#d1fae5" stroke="#059669" stroke-width="0.7"/>
+              <rect x="6" y="61" width="48" height="2" fill="#9ca3af"/>
+              <rect x="6" y="66" width="40" height="2" fill="#9ca3af"/>
+            </svg>
+          </div>
+        </a>
+
+        <a class="resource-card" href="../on-policy-optimization/">
+          <span class="resource-card-label">[Survey Hub]</span>
+          <div class="resource-thumb" aria-hidden="true">
+            <svg viewBox="0 0 82 60" width="100%" height="100%">
+              <text x="4" y="13" font-family="IBM Plex Mono, monospace" font-size="6.8" fill="#111" font-weight="600">Series Map</text>
+              <line x1="4" y1="19" x2="78" y2="19" stroke="#e6e3df" stroke-width="1"/>
+              <rect x="4" y="25" width="34" height="12" fill="#f7f6f4" stroke="#d0ccc8" stroke-width="0.7"/>
+              <rect x="44" y="25" width="34" height="12" fill="#ede9fe" stroke="#7c3aed" stroke-width="1"/>
+              <rect x="4" y="42" width="34" height="12" fill="#f7f6f4" stroke="#d0ccc8" stroke-width="0.7"/>
+              <rect x="44" y="42" width="34" height="12" fill="#f7f6f4" stroke="#d0ccc8" stroke-width="0.7"/>
+            </svg>
+          </div>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Fig. 1: Wide sophielwang-style Agentic RL Capability Map SVG -->
+  <figure class="wide-figure">
+    <div class="figure-canvas-box zoomable-trigger" title="Click to enlarge diagram">
+      <svg viewBox="0 0 930 340" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Agentic RL Five Capability Axes inside Contextual POMDP">
+        <defs>
+          <pattern id="capDots" width="6" height="6" patternUnits="userSpaceOnUse">
+            <circle cx="1.5" cy="1.5" r="0.65" fill="#d6d3d1"/>
+          </pattern>
+        </defs>
+
+        <text x="112" y="18" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="500" fill="#111">Contextual POMDP Loop</text>
+        <text x="488" y="18" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="500" fill="#111">Five Internalized Agentic Capability Axes</text>
+        <text x="822" y="18" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="500" fill="#111">Next Bottleneck Exposed</text>
+
+        <line x1="226" y1="28" x2="226" y2="254" stroke="#e6e3df" stroke-width="1"/>
+        <line x1="718" y1="28" x2="718" y2="254" stroke="#e6e3df" stroke-width="1"/>
+
+        <!-- Left: Contextual POMDP Core -->
+        <rect x="14" y="48" width="194" height="190" fill="url(#capDots)" stroke="#111" stroke-width="1.2"/>
+        <rect x="26" y="64" width="170" height="32" fill="#fff" stroke="#111" stroke-width="1"/>
+        <text x="111" y="78" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.6" font-weight="500" fill="#111">Policy π_θ(a_t | h_t)</text>
+        <text x="111" y="90" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.4" fill="#5c5a57">mask m_t = 1 on actions</text>
+
+        <path d="M 111 96 L 111 120" stroke="#111" stroke-width="1.2"/>
+        <rect x="26" y="120" width="170" height="38" fill="#f7f6f4" stroke="#111" stroke-width="1"/>
+        <text x="111" y="136" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.4" fill="#111">External World P, O</text>
+        <text x="111" y="149" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.4" fill="#5c5a57">CI · Web · VM · Robot · Peers</text>
+
+        <path d="M 111 158 L 111 182" stroke="#dc2626" stroke-width="1.1" stroke-dasharray="3 2"/>
+        <rect x="26" y="182" width="170" height="40" fill="#fee2e2" stroke="#dc2626" stroke-width="1"/>
+        <text x="111" y="198" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.2" fill="#991b1b" font-weight="500">Obs o_t (m_t = 0)</text>
+        <text x="111" y="212" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.2" fill="#7f1d1d">stochastic · partial · noisy</text>
+
+        <!-- Five Bézier Branches -->
+        <!-- 1. Amber: Tool & Search TIR -->
+        <path d="M 208 118 C 236 118, 236 52, 260 52" fill="none" stroke="#fef3c7" stroke-width="8"/>
+        <path d="M 208 118 C 236 118, 236 52, 260 52" fill="none" stroke="#e69100" stroke-width="2"/>
+        <rect x="260" y="34" width="436" height="36" fill="#fef3c7" stroke="#e69100" stroke-width="1.1"/>
+        <text x="272" y="50" font-family="IBM Plex Mono, monospace" font-size="9.3" font-weight="600" fill="#92400e">1. Tool &amp; Search TIR · ToRL · ReTool · WebSailor-V2 · ASearcher</text>
+        <text x="272" y="63" font-family="IBM Plex Mono, monospace" font-size="8.8" fill="#78350f">Interleaved CI &amp; 100-turn web search via outcome RLVR</text>
+        <line x1="696" y1="52" x2="732" y2="52" stroke="#e69100" stroke-width="1.3"/>
+        <rect x="732" y="37" width="184" height="30" fill="#fff" stroke="#111" stroke-width="0.9"/>
+        <text x="824" y="55" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.8" fill="#111">400K-token context rot</text>
+
+        <!-- 2. Coral: Planning & Self-Correction -->
+        <path d="M 208 130 C 236 130, 236 98, 260 98" fill="none" stroke="#fee2e2" stroke-width="8"/>
+        <path d="M 208 130 C 236 130, 236 98, 260 98" fill="none" stroke="#dc2626" stroke-width="2"/>
+        <rect x="260" y="80" width="436" height="36" fill="#fee2e2" stroke="#dc2626" stroke-width="1.1"/>
+        <text x="272" y="96" font-family="IBM Plex Mono, monospace" font-size="9.3" font-weight="600" fill="#991b1b">2. Planning &amp; Self-Correction · SCoRe · RAGEN (StarPO-S)</text>
+        <text x="272" y="109" font-family="IBM Plex Mono, monospace" font-size="8.8" fill="#7f1d1d">Two-stage KL-anchored RL vs. intrinsic collapse &amp; Echo Trap</text>
+        <line x1="696" y1="98" x2="732" y2="98" stroke="#dc2626" stroke-width="1.3"/>
+        <rect x="732" y="83" width="184" height="30" fill="#fff" stroke="#111" stroke-width="0.9"/>
+        <text x="824" y="101" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.8" fill="#111">Reactive shortcut hacking</text>
+
+        <!-- 3. Violet: Memory, Folding & Harness -->
+        <path d="M 208 143 C 236 143, 236 144, 260 144" fill="none" stroke="#ede9fe" stroke-width="8"/>
+        <path d="M 208 143 C 236 143, 236 144, 260 144" fill="none" stroke="#7c3aed" stroke-width="2"/>
+        <rect x="260" y="126" width="436" height="36" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.1"/>
+        <text x="272" y="142" font-family="IBM Plex Mono, monospace" font-size="9.3" font-weight="600" fill="#4c1d95">3. Memory &amp; Harness · MemAgent · FoldGRPO · Mem-α · ACE · Meta-Harness</text>
+        <text x="272" y="155" font-family="IBM Plex Mono, monospace" font-size="8.8" fill="#5b21b6">Overwrite streams, branch/fold tools, and outer-loop code search</text>
+        <line x1="696" y1="144" x2="732" y2="144" stroke="#7c3aed" stroke-width="1.3"/>
+        <rect x="732" y="129" width="184" height="30" fill="#fff" stroke="#111" stroke-width="0.9"/>
+        <text x="824" y="147" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.8" fill="#111">Weight–harness decoupling</text>
+
+        <!-- 4. Blue: Multimodal, GUI & VLA -->
+        <path d="M 208 156 C 236 156, 236 190, 260 190" fill="none" stroke="#dbeafe" stroke-width="8"/>
+        <path d="M 208 156 C 236 156, 236 190, 260 190" fill="none" stroke="#2563eb" stroke-width="2"/>
+        <rect x="260" y="172" width="436" height="36" fill="#dbeafe" stroke="#2563eb" stroke-width="1.1"/>
+        <text x="272" y="188" font-family="IBM Plex Mono, monospace" font-size="9.3" font-weight="600" fill="#1e3a8a">4. Multimodal / GUI / VLA · DeepEyes · VAGEN · UI-TARS-2 · SimpleVLA-RL</text>
+        <text x="272" y="201" font-family="IBM Plex Mono, monospace" font-size="8.8" fill="#1e40af">Active zoom-in, world-model Bi-Level GAE, VM &amp; robot RL</text>
+        <line x1="696" y1="190" x2="732" y2="190" stroke="#2563eb" stroke-width="1.3"/>
+        <rect x="732" y="175" width="184" height="30" fill="#fff" stroke="#111" stroke-width="0.9"/>
+        <text x="824" y="193" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.8" fill="#111">VM cost &amp; sim-to-real gap</text>
+
+        <!-- 5. Mint: Multi-Agent RL -->
+        <path d="M 208 168 C 236 168, 236 236, 260 236" fill="none" stroke="#d1fae5" stroke-width="8"/>
+        <path d="M 208 168 C 236 168, 236 236, 260 236" fill="none" stroke="#059669" stroke-width="2"/>
+        <rect x="260" y="218" width="436" height="36" fill="#d1fae5" stroke="#059669" stroke-width="1.1"/>
+        <text x="272" y="234" font-family="IBM Plex Mono, monospace" font-size="9.3" font-weight="600" fill="#065f46">5. Multi-Agent RL · MARFT · MARTI · MHGPO · MultiAgent-OPD · SPIRAL</text>
+        <text x="272" y="247" font-family="IBM Plex Mono, monospace" font-size="8.8" fill="#047857">Role-conditioned advantages, critic-free search teams, zero-sum self-play</text>
+        <line x1="696" y1="236" x2="732" y2="236" stroke="#059669" stroke-width="1.3"/>
+        <rect x="732" y="221" width="184" height="30" fill="#fff" stroke="#111" stroke-width="0.9"/>
+        <text x="824" y="239" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8.8" fill="#111">Credit ambiguity &amp; drift</text>
+
+        <!-- Bottom Verified Headline Evidence Strip -->
+        <line x1="14" y1="268" x2="916" y2="268" stroke="#d0ccc8" stroke-width="1"/>
+        <text x="14" y="286" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="500" fill="#111">Representative empirical leaps unlocked by moving capabilities inside RL:</text>
+
+        <rect x="14" y="294" width="214" height="38" fill="url(#capDots)" stroke="#e6e3df"/>
+        <text x="24" y="311" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600" fill="#92400e">WebSailor-V2 (30B MoE)</text>
+        <text x="24" y="324" font-family="IBM Plex Mono, monospace" font-size="8.6" fill="#5c5a57">BrowseComp-EN: 24.4 → 35.3</text>
+
+        <rect x="242" y="294" width="214" height="38" fill="url(#capDots)" stroke="#e6e3df"/>
+        <text x="252" y="311" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600" fill="#4c1d95">FoldGRPO (36B)</text>
+        <text x="252" y="324" font-family="IBM Plex Mono, monospace" font-size="8.6" fill="#5c5a57">10× leaner active context</text>
+
+        <rect x="470" y="294" width="214" height="38" fill="url(#capDots)" stroke="#e6e3df"/>
+        <text x="480" y="311" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600" fill="#1e3a8a">UI-TARS-2 (GUI+SDK)</text>
+        <text x="480" y="324" font-family="IBM Plex Mono, monospace" font-size="8.6" fill="#5c5a57">OSWorld 47.5% · Android 73.3%</text>
+
+        <rect x="698" y="294" width="218" height="38" fill="url(#capDots)" stroke="#e6e3df"/>
+        <text x="708" y="311" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600" fill="#065f46">SPIRAL (Poker self-play)</text>
+        <text x="708" y="324" font-family="IBM Plex Mono, monospace" font-size="8.6" fill="#5c5a57">Zero-shot math +8.6% avg</text>
+      </svg>
+    </div>
+    <figcaption class="figure-caption">
+      <strong>Fig. 1.</strong> Agentic RL moves five brittle prompt-engineered modules inside the optimization loop—and each jump in horizon exposes the next structural bottleneck on the right. Click to enlarge.
+    </figcaption>
+  </figure>
+
+  <p class="tldr-lead">
+    <strong>Tl;dr:</strong> Static agent scaffolds break the moment tools error out or horizons stretch past 20 turns.
+    Moving <span class="hl-amber">tool invocation</span>, <span class="hl-coral">self-correction</span>,
+    <span class="hl-violet">working memory &amp; harness code</span>, <span class="hl-blue">active visual/GUI control</span>,
+    and <span class="hl-mint">multi-agent coordination</span> inside the RL loop yields emergent recovery behaviors—while shifting the real bottleneck from prompt syntax to context compression, credit assignment, and sandbox infrastructure.
+  </p>
+
+  <!-- Section 1 -->
+  <section class="editorial-section" id="pomdp-shift">
+    <h2><a class="heading-hash" href="#pomdp-shift">#</a> From Reasoning MDPs to Contextual POMDPs</h2>
+
+    <p>
+      In single-turn math RL, the environment is trivial: appending token $a_t$ to prefix $s_t$ deterministically yields $s_{t+1} = (s_t, a_t)$. Once an agent opens a bash shell, queries a live search engine, or clicks around an Ubuntu desktop, three textbook conveniences vanish simultaneously. The agent sees only a partial, noisy observation $o_t \sim O(\cdot \mid s_t, a_{t-1})$ rather than the true world state $s_t$; transitions $P(s_{t+1} \mid s_t, a_t, c)$ become stochastic and stateful; and large chunks of the token stream are written by the <em>environment</em> rather than by $\pi_\theta$.
+    </p>
+
+    <p>
+      Formalizing this setting as a <strong>Contextual POMDP</strong> $\mathcal{M} = (\mathcal{C}, \mathcal{S}, \mathcal{O}, \mathcal{A}, P, O, R, \gamma)$ immediately enforces one non-negotiable implementation rule: <span class="key-finding">every environment observation token $o_t$ must carry a zero action mask ($m_t = 0$) in the policy gradient</span> so the optimizer never wastes capacity trying to raise or lower the probability of compiler tracebacks or HTML snippets:
+    </p>
+
+    <div class="math-block">
+      $$\nabla_\theta J(\theta) = \mathbb{E}_{c \sim \mathcal{D},\;\tau \sim (\pi_\theta, P)}\!\left[\sum_{t=0}^{T-1} m_t \, \nabla_\theta \log \pi_\theta(a_t \mid h_t) \, A^{\pi_\theta}(h_t, a_t)\right]$$
+    </div>
+
+    <p>
+      This is not a minor bookkeeping detail. In multi-turn search RL on Qwen2.5-7B, Search-R1 <a class="cite-link" href="#ref-1">[1]</a> found that simply masking retrieved observation tokens raised seven-benchmark average exact match from <code>0.343</code> to <code>0.431</code>. Once observations are cleanly masked, the remaining challenge is deciding <em>which</em> capabilities belong inside $\pi_\theta$'s controllable action space—and watching what breaks as we scale each one.
+    </p>
+  </section>
+
+  <!-- Section 2 -->
+  <section class="editorial-section" id="tool-search-tir">
+    <h2><a class="heading-hash" href="#tool-search-tir">#</a> Tool-Integrated Reasoning &amp; Deep-Research Agents</h2>
+
+    <p>
+      Pure text chain-of-thought spends thousands of tokens simulating arithmetic or guessing obscure facts that a two-line Python snippet or search call resolves instantly. Yet supervised fine-tuning on synthetic tool traces creates brittle scripts: the moment a script raises a <code>ZeroDivisionError</code> or a search engine returns ambiguous snippets, SFT models freeze or loop.
+    </p>
+
+    <h3><a class="heading-hash" href="#tool-search-tir">###</a> Code Interpreters: Pure RL vs. Cold-Start RL</h3>
+
+    <p>
+      Two clean studies establish how quickly strategic code execution emerges once a live Python interpreter sits inside RL rollouts. <strong>ToRL</strong> <a class="cite-link" href="#ref-2">[2]</a> skips cold-start SFT altogether and runs outcome-reward RL directly from base Qwen2.5-Math checkpoints: ToRL-7B hits <code>43.3%</code> on AIME24 (+14 points over text-only RL and +17 points over prior SFT TIR models) while spontaneously learning to suppress wasteful code calls. <strong>ReTool</strong> <a class="cite-link" href="#ref-3">[3]</a> adds a compact code-augmented CoT cold start before outcome RL, driving a 32B model to <code>67.0%</code> on AIME24 in just 400 steps (versus 40.0% after 1080 steps of text-only RL) and <code>72.5%</code> in extended runs—complete with an emergent "code self-correction" aha moment where the model reads its own traceback and rewrites buggy code mid-trajectory.
+    </p>
+
+    <h3><a class="heading-hash" href="#tool-search-tir">###</a> Deep-Research Web Agents: Breaking the 10-Turn Ceiling</h3>
+
+    <p>
+      Moving from deterministic Python sandboxes to live web search exposes far messier partial observability. Early ReAct search-RL recipes like <strong>WebDancer</strong> <a class="cite-link" href="#ref-4">[4]</a> (combining cold-start SFT with DAPO multi-turn RL) delivered strong gains on GAIA (<code>51.5%</code> with WebDancer-QwQ), yet still collapsed to single digits (<code>3.8%</code>) on extreme high-uncertainty multi-hop benchmarks like BrowseComp.
+    </p>
+
+    <p>
+      Why did early search agents stall? Two ceilings held them down: training queries rarely forced genuine uncertainty reduction, and synchronous rollouts capped interaction length at $\le 10$ turns. Two 2025 milestones broke through both walls:
+    </p>
+
+    <ul>
+      <li><strong>High-uncertainty synthetic graphs + dual environments.</strong> <strong>WebSailor</strong> <a class="cite-link" href="#ref-5">[5]</a> and <strong>WebSailor-V2</strong> <a class="cite-link" href="#ref-6">[6]</a> generate densely linked, obfuscated knowledge-graph queries (SailorFog-QA-2) and pair a fast, high-fidelity simulator for rapid RL iteration with a managed real-web environment for final stabilization. On a 30B-A3B MoE backbone, RL pushes BrowseComp-EN from <code>24.4</code> to <code>35.3</code> and GAIA to <code>74.1</code>—beating the 671B DeepSeek-V3.1 model.</li>
+      <li><strong>Asynchronous 100-turn search.</strong> <strong>ASearcher</strong> <a class="cite-link" href="#ref-7">[7]</a> removes the turn limit altogether via fully asynchronous RL, scaling search rollouts past <strong>100 tool calls</strong> and <strong>400K output tokens</strong> during training.</li>
+    </ul>
+
+    <p>
+      Notice the tension ASearcher immediately surfaces: once an agent can legally run 100 turns, raw tool syntax is no longer the limiting factor. Two much harder questions take center stage: <em>can the model reliably spot and correct its own mistakes?</em> and <em>how do we keep 400K tokens of accumulated tool logs from drowning the policy?</em>
+    </p>
+  </section>
+
+  <!-- Section 3 -->
+  <section class="editorial-section" id="planning-correction">
+    <h2><a class="heading-hash" href="#planning-correction">#</a> Planning &amp; Internalized Self-Correction</h2>
+
+    <p>
+      Before RL, a popular hope was that simply prompting an LLM to "double-check and revise your answer" would yield free iterative refinement. Controlled evaluations by Huang et al. <a class="cite-link" href="#ref-8">[8]</a> and Kamoi et al. <a class="cite-link" href="#ref-9">[9]</a> punctured that assumption cleanly: <span class="key-finding">without an external verifier signaling when to stop, intrinsic self-correction consistently hurts reasoning accuracy</span>—dropping GPT-4 on GSM8K from <code>95.5%</code> down to <code>89.0%</code> after two rounds because the model frequently talks itself out of a correct answer.
+    </p>
+
+    <p>
+      <strong>SCoRe</strong> <a class="cite-link" href="#ref-10">[10]</a> showed why offline SFT on correction pairs also fails (it suffers from distribution mismatch and <em>behavior collapse</em>—learning to make zero edits on Turn 2) and resolved both via two-stage multi-turn online RL. Stage 1 optimizes only Turn-2 accuracy while pinning Turn 1 close to the base model with a KL penalty, forcing the policy to learn genuine mistake-repair transitions; Stage 2 jointly optimizes both turns with a reward bonus for flipping an initial error into a correct final answer (+15.6% on MATH, +9.1% on HumanEval).
+    </p>
+
+    <p>
+      Yet pushing trajectory-level RL into stochastic multi-turn environments reveals an even subtler failure mode. In <strong>RAGEN</strong> <a class="cite-link" href="#ref-11">[11]</a>, optimizing full State–Thinking–Action–Reward trajectories repeatedly hit an <strong>Echo Trap</strong>: mid-training reward variance suddenly cliffs while gradient norms spike, freezing the agent into shallow, repetitive heuristics dressed up as hallucinated thoughts. Even after stabilizing optimization with StarPO-S (variance-based filtering + critic stabilization), RAGEN delivers a sobering lesson: <em>multi-turn RL does not automatically induce faithful planning unless the reward and environment actively penalize reactive shortcuts</em>.
+    </p>
+  </section>
+
+  <!-- Section 4 + LIVE INTERACTIVE EXPLORER -->
+  <section class="editorial-section" id="memory-harness">
+    <h2><a class="heading-hash" href="#memory-harness">#</a> Memory, Context Folding &amp; the Harness Ladder</h2>
+
+    <p>
+      Returning to ASearcher's 400K-token wall: simply appending every observation to the prompt turns long-horizon agency into a quadratic attention tax and induces severe "context rot." Historically, engineers patched around this with hand-coded sliding windows or post-hoc summary prompts—static plumbing outside the model that quietly introduces train–deploy mismatch.
+    </p>
+
+    <p>
+      Over 2025–2026, research climbed a remarkably clean <strong>five-rung escalation ladder</strong>, pulling progressively deeper layers of context management and system scaffolding inside the optimization loop:
+    </p>
+
+    <ol>
+      <li><strong>Overwrite streaming memory via RL (<span class="token-chip">MemAgent</span>):</strong> Streams unbounded documents chunk-by-chunk into a constant-size text memory buffer overwritten at every step <a class="cite-link" href="#ref-12">[12]</a>. Trained with multi-conversation DAPO, an 8K-window model trained on 32K text extrapolates to <strong>3.5M-token QA</strong> with &lt;5% degradation at strictly $O(N)$ linear cost—at the price of irreversible early discards.</li>
+      <li><strong>Procedural branch-and-fold working context (<span class="token-chip blue">FoldGRPO</span>):</strong> Gives the agent explicit <code>branch(desc, prompt)</code> and <code>return(msg)</code> tools to isolate subtasks and collapse messy intermediate logs into crisp summaries <a class="cite-link" href="#ref-13">[13]</a>. End-to-end RL with process rewards keeps active context up to <strong>10× smaller</strong> while beating a 327K ReAct baseline on BrowseComp-Plus (<code>0.620</code>) and SWE-Bench Verified (<code>0.580</code>).</li>
+      <li><strong>Multi-store external memory RL (<span class="token-chip mint">Mem-α</span>):</strong> Trains the agent via downstream QA rewards to route facts across core, episodic, and semantic memory modules, generalizing from 30K training episodes past <strong>400K tokens</strong> (&gt;13×) <a class="cite-link" href="#ref-14">[14]</a>.</li>
+      <li><strong>Non-weight evolving playbooks (<span class="token-chip">ACE</span>):</strong> Avoids <em>brevity bias</em> and <em>context collapse</em> by splitting generation, reflection, and deterministic delta curation (+10.6% on agents without updating weights) <a class="cite-link" href="#ref-15">[15]</a>.</li>
+      <li><strong>Outer-loop harness code search (<span class="token-chip amber">Meta-Harness</span>):</strong> Moves one rung deeper still—letting a coding-agent proposer inspect a full filesystem of prior harness source code, scores, and raw execution traces to evolve the harness codebase itself (+7.7 points at 4× fewer context tokens; SOTA on Terminal-Bench 2.0) <a class="cite-link" href="#ref-16">[16]</a>.</li>
+    </ol>
+
+    <p>
+      Explore how active context footprint, information routing, and residual failure modes shift across all five rungs as interaction horizon stretches from 15 to 100+ turns below:
+    </p>
+
+    <!-- Figure 2: LIVE Interactive Memory & Harness Escalation Explorer -->
+    <figure class="wide-figure" id="memory-explorer">
+      <div class="figure-canvas-box framed">
+        <div class="fig-topbar">
+          <span class="fig-title-sm">Interactive Escalation Explorer · Memory, Context Folding &amp; Harnesses</span>
+          <div class="fig-tabs" role="group" aria-label="Memory regime">
+            <button type="button" class="fig-tab" data-regime="append" aria-pressed="false">Full Append (ReAct)</button>
+            <button type="button" class="fig-tab" data-regime="memagent" aria-pressed="false">Overwrite (MemAgent)</button>
+            <button type="button" class="fig-tab" data-regime="folding" aria-pressed="true">Branch &amp; Fold (FoldGRPO)</button>
+            <button type="button" class="fig-tab" data-regime="memalpha" aria-pressed="false">Multi-Store (Mem-α)</button>
+            <button type="button" class="fig-tab" data-regime="metaharness" aria-pressed="false">Outer Code (Meta-Harness)</button>
+          </div>
+        </div>
+
+        <div class="explorer-grid">
+          <div>
+            <div class="explorer-col-label">Active Context vs. Turn Horizon</div>
+            <svg id="mem-curve-svg" viewBox="0 0 280 180" width="100%" height="auto"></svg>
+          </div>
+          <div>
+            <div class="explorer-col-label">State &amp; Context Routing</div>
+            <svg id="mem-flow-svg" viewBox="0 0 345 180" width="100%" height="auto"></svg>
+          </div>
+          <div>
+            <div class="explorer-col-label">Memory &amp; Failure-Mode Inspector</div>
+            <div class="trace-card">
+              <div class="trace-card-head ok" id="mem-trace-head"></div>
+              <div class="trace-card-body" id="mem-trace-body"></div>
+              <div class="trace-card-foot" id="mem-trace-foot"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="fig-controls-row">
+          <div class="fig-stepper">
+            <button type="button" id="mem-prev" aria-label="Previous scenario">&lt;</button>
+            <span id="mem-scenario-label">Scenario 2 of 3: Deep Multi-Hop Search (60 turns)</span>
+            <button type="button" id="mem-next" aria-label="Next scenario">&gt;</button>
+          </div>
+          <label class="fig-slider-wrap">
+            <span>Horizon $K$ = <strong id="horizon-value">60 turns</strong></span>
+            <input type="range" id="horizon-slider" min="10" max="120" value="60">
+          </label>
+        </div>
+
+        <div style="margin-top:10px;font-family:var(--font-mono);font-size:11.5px;color:var(--fg-muted);" id="mem-formula-note"></div>
+      </div>
+      <figcaption class="figure-caption">
+        <strong>Fig. 2.</strong> Compare how active working context scales from 10 to 120 turns across naive appending, linear overwrite streaming, sawtooth branch-and-fold compression, structured memory RL, and outer-loop harness code search.
+      </figcaption>
+    </figure>
+
+    <p>
+      As Lilian Weng highlights in <em>Harness Engineering for Self-Improvement</em> <a class="cite-link" href="#ref-17">[17]</a>, this ladder points straight toward a still-unsolved frontier: <strong>joint co-optimization of harness code and model weights</strong>. Right now, RL optimizes weights inside fixed harnesses, while Meta-Harness optimizes code around frozen weights. Tightly coupling both without triggering Goodhart instability remains wide open.
+    </p>
+  </section>
+
+  <!-- Section 5 -->
+  <section class="editorial-section" id="multimodal-gui-vla">
+    <h2><a class="heading-hash" href="#multimodal-gui-vla">#</a> Active Visual Perception, GUI Control &amp; VLA RL</h2>
+
+    <p>
+      Stepping outside pure text into pixel streams and physical environments raises the stakes of partial observability. Passive single-pass vision encoders miss tiny chart numbers or shifted UI buttons, and static imitation learning shatters the moment a pop-up dialog or unexpected physical contact alters the scene.
+    </p>
+
+    <ul>
+      <li><strong>Active visual cognition ("Thinking with Images").</strong> <strong>DeepEyes</strong> <a class="cite-link" href="#ref-18">[18]</a> uses pure outcome RL (zero cold-start SFT) to teach multimodal models to interleave CoT with bounding-box zoom-in crops, gating a tool bonus strictly on final correctness. <strong>Visual-ARFT</strong> <a class="cite-link" href="#ref-19">[19]</a> adds executable Python image manipulation plus web browsing (+18.6% F1 on MAT-Coding), while <strong>VAGEN</strong> <a class="cite-link" href="#ref-20">[20]</a> explicitly rewards visual <code>StateEstimation</code> and <code>TransitionModeling</code> via Bi-Level GAE—lifting a 3B VLM from <code>0.21</code> to <code>0.82</code> across five visual agent tasks. Complementing reward-driven active vision, <strong>ReVuE</strong> <a class="cite-link" href="#ref-30">[30]</a> brings on-policy distillation into multi-turn visual tool loops via Acquire–Read–Ground trajectory reflection (detailed in Part IV).</li>
+      <li><strong>Stochastic GUI &amp; OS control.</strong> <strong>DigiRL</strong> <a class="cite-link" href="#ref-21">[21]</a> demonstrated why live device RL beats static trajectories: offline-to-online autonomous RL on parallel Android emulators lifted a 1.3B VLM from <code>17.7%</code> (SFT) to <code>67.2%</code> (+49.5 points). <strong>UI-R1</strong> <a class="cite-link" href="#ref-22">[22]</a> and <strong>GUI-R1</strong> <a class="cite-link" href="#ref-23">[23]</a> showed rule-based GRPO matches 13M-sample SFT baselines with just <code>0.02%</code> of the data (3K samples). Scaling to full hybrid OS sandboxes, <strong>UI-TARS-2</strong> <a class="cite-link" href="#ref-24">[24]</a> reaches <code>47.5%</code> on OSWorld, <code>73.3%</code> on AndroidWorld, and <code>88.2%</code> on Online-Mind2Web—while revealing that combining GUI clicks with terminal/filesystem SDK tools beats pixel-only control dramatically on SWE-Bench (<code>68.7%</code>) and Terminal-Bench (<code>45.3%</code>).</li>
+      <li><strong>Embodied Vision-Language-Action (VLA) RL.</strong> Built on <code>verl</code>, <strong>SimpleVLA-RL</strong> <a class="cite-link" href="#ref-25">[25]</a> applies outcome RL across parallel robotic simulators, boosting LIBERO-Long from <code>86.5%</code> to <code>98.5%</code> and RoboTwin 2.0 from <code>38.3%</code> to <code>68.8%</code>—even discovering unseen <em>"pushcut"</em> manipulation behaviors absent from human demonstrations, though sim-to-real safety still restricts live physical rollouts.</li>
+    </ul>
+  </section>
+
+  <!-- Section 6 -->
+  <section class="editorial-section" id="multi-agent-rl">
+    <h2><a class="heading-hash" href="#multi-agent-rl">#</a> Multi-Agent RL (MARL) for LLM Systems</h2>
+
+    <p>
+      When complex workflows demand parallel hypothesis exploration or specialized roles (planning, searching, coding, verification), monolithic single-agent policies eventually run out of context and role specialization. Yet transplanting classical MAPPO directly onto LLM-based Multi-Agent Systems (LaMAS) fails quickly: LLM turns are asynchronous and variable-length, heavy centralized critics multiply VRAM cost, and sharing one terminal team reward across heterogeneous roles breeds severe <em>inter-agent credit ambiguity</em> and co-evolutionary <em>non-stationarity</em>.
+    </p>
+
+    <div class="editorial-table-wrap">
+      <table class="editorial-table">
+        <thead>
+          <tr>
+            <th>Work</th>
+            <th>Coordination Paradigm</th>
+            <th>Key Algorithmic Fix</th>
+            <th>Empirical Takeaway</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>MARFT</strong> <a class="cite-link" href="#ref-26">[26]</a> &amp; <strong>MARTI</strong> <a class="cite-link" href="#ref-27">[27]</a></td>
+            <td>Asynchronous heterogeneous LaMAS</td>
+            <td>Flexible Markov Games (Flex-MG) + centralized orchestration with async distributed rollouts</td>
+            <td>RL-trained multi-agent teams beat single agents under matched inference budgets.</td>
+          </tr>
+          <tr>
+            <td><strong>MHGPO</strong> <a class="cite-link" href="#ref-28">[28]</a></td>
+            <td>Cooperative Multi-Agent Search</td>
+            <td>Critic-free relative advantage across heterogeneous rollout groups</td>
+            <td>Outperforms MAPPO on HotpotQA and OOD multi-hop QA at lower compute without warm-up.</td>
+          </tr>
+          <tr>
+            <td><strong>SPIRAL</strong> <a class="cite-link" href="#ref-29">[29]</a></td>
+            <td>Zero-sum multi-turn self-play</td>
+            <td>Role-Conditioned Advantage Estimation (RAE) normalizing returns per role</td>
+            <td>Training Qwen3-4B-Base <em>solely</em> on Kuhn Poker yields +8.6% math (+18.1% Minerva) and +8.4% general reasoning transfer.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>
+      Notice how cleanly this hands the baton to <strong>Part III</strong>: every capability in this essay—100-turn web search, branch-and-fold memory, hybrid OS sandboxes, and multi-agent self-play—stands or falls on two engineering pillars we have not yet unpacked: <em>how to synthesize verifiable environments matched to the model's frontier</em>, and <em>how to stop asynchronous rollout lag and MoE routing mismatch from poisoning policy gradients</em>.
+    </p>
+  </section>
+
+  <!-- References -->
+  <section class="editorial-section" id="references">
+    <h2>References</h2>
+    <ol class="references-list">
+      <li id="ref-1"><span class="ref-num">[1]</span><div><a href="https://arxiv.org/abs/2503.09516" target="_blank" rel="noopener noreferrer">Search-R1: Training LLMs to Reason and Leverage Search Engines with Reinforcement Learning</a><span class="ref-meta">Bowen Jin et al. · 2025</span></div></li>
+      <li id="ref-2"><span class="ref-num">[2]</span><div><a href="https://arxiv.org/abs/2503.23383" target="_blank" rel="noopener noreferrer">ToRL: Scaling Tool-Integrated RL</a><span class="ref-meta">Xuefeng Li, Haoyang Zou, Pengfei Liu · 2025</span></div></li>
+      <li id="ref-3"><span class="ref-num">[3]</span><div><a href="https://arxiv.org/abs/2504.11536" target="_blank" rel="noopener noreferrer">ReTool: Reinforcement Learning for Strategic Tool Use in LLMs</a><span class="ref-meta">Jiazhan Feng et al. · 2025</span></div></li>
+      <li id="ref-4"><span class="ref-num">[4]</span><div><a href="https://arxiv.org/abs/2505.22648" target="_blank" rel="noopener noreferrer">WebDancer: Towards Autonomous Information Seeking Agency</a><span class="ref-meta">Jialong Wu et al. · 2025</span></div></li>
+      <li id="ref-5"><span class="ref-num">[5]</span><div><a href="https://arxiv.org/abs/2507.02592" target="_blank" rel="noopener noreferrer">WebSailor: Navigating Super-human Reasoning for Web Agent</a><span class="ref-meta">Kuan Li et al. · 2025</span></div></li>
+      <li id="ref-6"><span class="ref-num">[6]</span><div><a href="https://arxiv.org/abs/2509.13305" target="_blank" rel="noopener noreferrer">WebSailor-V2: Bridging the Chasm to Proprietary Agents via Synthetic Data and Scalable RL</a><span class="ref-meta">Kuan Li et al. · 2025</span></div></li>
+      <li id="ref-7"><span class="ref-num">[7]</span><div><a href="https://arxiv.org/abs/2508.07976" target="_blank" rel="noopener noreferrer">Beyond Ten Turns: Unlocking Long-Horizon Agentic Search with Large-Scale Asynchronous RL (ASearcher)</a><span class="ref-meta">Jiaxuan Gao et al. · 2025</span></div></li>
+      <li id="ref-8"><span class="ref-num">[8]</span><div><a href="https://arxiv.org/abs/2310.01798" target="_blank" rel="noopener noreferrer">Large Language Models Cannot Self-Correct Reasoning Yet</a><span class="ref-meta">Jie Huang et al. · ICLR 2024</span></div></li>
+      <li id="ref-9"><span class="ref-num">[9]</span><div><a href="https://arxiv.org/abs/2406.01297" target="_blank" rel="noopener noreferrer">When Can LLMs Actually Correct Their Own Mistakes? A Critical Survey of Self-Correction of LLMs</a><span class="ref-meta">Ryo Kamoi et al. · TACL 2024</span></div></li>
+      <li id="ref-10"><span class="ref-num">[10]</span><div><a href="https://arxiv.org/abs/2409.12917" target="_blank" rel="noopener noreferrer">Training Language Models to Self-Correct via Reinforcement Learning (SCoRe)</a><span class="ref-meta">Aviral Kumar et al. · 2024</span></div></li>
+      <li id="ref-11"><span class="ref-num">[11]</span><div><a href="https://arxiv.org/abs/2504.20073" target="_blank" rel="noopener noreferrer">RAGEN: Understanding Self-Evolution in LLM Agents via Multi-Turn Reinforcement Learning</a><span class="ref-meta">Zihan Wang et al. · 2025</span></div></li>
+      <li id="ref-12"><span class="ref-num">[12]</span><div><a href="https://arxiv.org/abs/2507.02259" target="_blank" rel="noopener noreferrer">MemAgent: Reshaping Long-Context LLM with Multi-Conv RL-based Memory Agent</a><span class="ref-meta">Hongli Yu et al. · ICLR 2026</span></div></li>
+      <li id="ref-13"><span class="ref-num">[13]</span><div><a href="https://arxiv.org/abs/2510.11967" target="_blank" rel="noopener noreferrer">Scaling Long-Horizon LLM Agent via Context-Folding</a><span class="ref-meta">Weiwei Sun et al. · 2025</span></div></li>
+      <li id="ref-14"><span class="ref-num">[14]</span><div><a href="https://arxiv.org/abs/2509.25911" target="_blank" rel="noopener noreferrer">Mem-α: Learning Memory Construction via Reinforcement Learning</a><span class="ref-meta">Yu Wang et al. · 2025</span></div></li>
+      <li id="ref-15"><span class="ref-num">[15]</span><div><a href="https://arxiv.org/abs/2510.04618" target="_blank" rel="noopener noreferrer">Agentic Context Engineering: Evolving Contexts for Self-Improving Language Models (ACE)</a><span class="ref-meta">Qizheng Zhang et al. · ICLR 2026</span></div></li>
+      <li id="ref-16"><span class="ref-num">[16]</span><div><a href="https://arxiv.org/abs/2603.28052" target="_blank" rel="noopener noreferrer">Meta-Harness: End-to-End Optimization of Model Harnesses</a><span class="ref-meta">Yoonho Lee et al. · 2026</span></div></li>
+      <li id="ref-17"><span class="ref-num">[17]</span><div><a href="https://lilianweng.github.io/posts/2026-07-04-harness/" target="_blank" rel="noopener noreferrer">Harness Engineering for Self-Improvement</a><span class="ref-meta">Lilian Weng · Lil'Log, July 2026</span></div></li>
+      <li id="ref-18"><span class="ref-num">[18]</span><div><a href="https://arxiv.org/abs/2505.14362" target="_blank" rel="noopener noreferrer">DeepEyes: Incentivizing "Thinking with Images" via Reinforcement Learning</a><span class="ref-meta">Ziwei Zheng et al. · 2025</span></div></li>
+      <li id="ref-19"><span class="ref-num">[19]</span><div><a href="https://arxiv.org/abs/2505.14246" target="_blank" rel="noopener noreferrer">Visual Agentic Reinforcement Fine-Tuning (Visual-ARFT)</a><span class="ref-meta">Ziyu Liu et al. · 2025</span></div></li>
+      <li id="ref-20"><span class="ref-num">[20]</span><div><a href="https://arxiv.org/abs/2510.16907" target="_blank" rel="noopener noreferrer">VAGEN: Reinforcing World Model Reasoning for Multi-Turn VLM Agents</a><span class="ref-meta">Kangrui Wang et al. · 2025</span></div></li>
+      <li id="ref-21"><span class="ref-num">[21]</span><div><a href="https://arxiv.org/abs/2406.11896" target="_blank" rel="noopener noreferrer">DigiRL: Training In-The-Wild Device-Control Agents with Autonomous Reinforcement Learning</a><span class="ref-meta">Hao Bai et al. · 2024</span></div></li>
+      <li id="ref-22"><span class="ref-num">[22]</span><div><a href="https://arxiv.org/abs/2503.21620" target="_blank" rel="noopener noreferrer">UI-R1: Enhancing Efficient Action Prediction of GUI Agents by Reinforcement Learning</a><span class="ref-meta">Zhengxi Lu et al. · 2025</span></div></li>
+      <li id="ref-23"><span class="ref-num">[23]</span><div><a href="https://arxiv.org/abs/2504.10458" target="_blank" rel="noopener noreferrer">GUI-R1: A Generalist R1-Style Vision-Language Action Model for GUI Agents</a><span class="ref-meta">Run Luo et al. · 2025</span></div></li>
+      <li id="ref-24"><span class="ref-num">[24]</span><div><a href="https://arxiv.org/abs/2509.02544" target="_blank" rel="noopener noreferrer">UI-TARS-2 Technical Report: Advancing GUI Agent with Multi-Turn Reinforcement Learning</a><span class="ref-meta">Haoming Wang et al. · 2025</span></div></li>
+      <li id="ref-25"><span class="ref-num">[25]</span><div><a href="https://arxiv.org/abs/2509.09674" target="_blank" rel="noopener noreferrer">SimpleVLA-RL: Scaling VLA Training via Reinforcement Learning</a><span class="ref-meta">Haozhan Li et al. · 2025</span></div></li>
+      <li id="ref-26"><span class="ref-num">[26]</span><div><a href="https://arxiv.org/abs/2504.16129" target="_blank" rel="noopener noreferrer">MARFT: Multi-Agent Reinforcement Fine-Tuning</a><span class="ref-meta">Junwei Liao et al. · 2025</span></div></li>
+      <li id="ref-27"><span class="ref-num">[27]</span><div><a href="https://proceedings.iclr.cc/paper_files/paper/2026/hash/e045c55a71fb4fc04d9a20579415247d-Abstract-Conference.html" target="_blank" rel="noopener noreferrer">MARTI: A Framework for Multi-Agent LLM Systems Reinforced Training and Inference</a><span class="ref-meta">Kaiyan Zhang et al. · ICLR 2026</span></div></li>
+      <li id="ref-28"><span class="ref-num">[28]</span><div><a href="https://arxiv.org/abs/2506.02718" target="_blank" rel="noopener noreferrer">End-to-End Optimization of LLM-Driven Multi-Agent Search Systems via Heterogeneous-Group-Based RL (MHGPO)</a><span class="ref-meta">Guanzhong Chen et al. · 2025</span></div></li>
+      <li id="ref-29"><span class="ref-num">[29]</span><div><a href="https://arxiv.org/abs/2506.24119" target="_blank" rel="noopener noreferrer">SPIRAL: Self-Play on Zero-Sum Games Incentivizes Reasoning via Multi-Agent Multi-Turn RL</a><span class="ref-meta">Bo Liu et al. · ICLR 2026</span></div></li>
+      <li id="ref-30"><span class="ref-num">[30]</span><div><a href="https://arxiv.org/abs/2609.36838" target="_blank" rel="noopener noreferrer">On-Policy Visual Evidence Distillation (ReVuE)</a><span class="ref-meta">Shaohang Wei et al. · 2026</span></div></li>
+    </ol>
+  </section>
+
+  <!-- BibTeX -->
+  <section class="editorial-section" id="bibtex">
+    <h2>BibTeX</h2>
+    <div class="bibtex-wrap">
+      <button type="button" class="copy-bib-btn">Copy BibTeX</button>
+<pre>@misc{wei2026agenticcapabilities,
+  title  = {Agentic RL Capabilities Inside Interactive Loops: Tools, Self-Correction, Memory, Perception, and MARL},
+  author = {Shaohang Wei},
+  year   = {2026},
+  url    = {https://sylvain-wei.github.io/blog/agentic-capabilities/}
+}</pre>
+    </div>
+  </section>
+
+  <footer class="page-footer">
+    <span><a href="../agentic-rl-core/">← Prev: Part I (Agentic RL Core)</a></span>
+    <span><a href="../on-policy-optimization/">Survey Hub ↑</a></span>
+    <span><a href="../async-rl-systems/">Next: Part III (Environments &amp; Systems) →</a></span>
+  </footer>
+
+</main>
+
+<div class="lightbox-backdrop" id="figure-lightbox" role="dialog" aria-modal="true" aria-label="Enlarged diagram">
+  <div class="lightbox-panel">
+    <button type="button" class="lightbox-close" id="lightbox-close">Close [Esc]</button>
+    <div id="lightbox-body" style="margin-top: 28px;"></div>
+  </div>
+</div>
+
+</body>
+</html>

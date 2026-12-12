@@ -234,6 +234,11 @@ section { margin-top: 2rem; scroll-margin-top: 1.25rem; }
 .blog-nav a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .blog-page .intro { margin-bottom: 0; }
 .blog-page .blog-empty { font-size: .875rem; line-height: 1.7; color: var(--muted); margin: .85rem 0 0; }
+.blog-entry { margin-top: 1.25rem; }
+.blog-entry + .blog-entry { padding-top: 1.25rem; border-top: 1px solid var(--paper-line); }
+.blog-entry .entry-meta { margin: 0 0 .35rem; color: var(--muted); font-family: var(--font-mono); font-size: .75rem; }
+.blog-entry h3 { margin: 0 0 .45rem; font-size: 1.05rem; line-height: 1.4; font-weight: 600; }
+.blog-entry .entry-description { margin: 0; font-size: .95rem; line-height: 1.7; }
 .blog-page .site-footer { color: var(--muted); }
 .musing { margin-top: 1.5rem; font-size: .95rem; line-height: 1.7; }
 .musing + .musing { padding-top: 1.5rem; border-top: 1px solid var(--paper-line); }
